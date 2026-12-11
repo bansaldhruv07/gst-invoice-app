@@ -1,7 +1,7 @@
 // Sign-in and sign-up screens: the form beside the animation of making a bill.
 import { Link } from "react-router-dom";
 import { ArrowRight, FileText } from "lucide-react";
-import { Logo } from "./Logo";
+import { Logo, Wordmark } from "./Logo";
 import PhoneDemo from "./showcase/PhoneDemo";
 import { FEATURES } from "./showcase/features";
 
@@ -15,7 +15,7 @@ export default function AuthShell({ title, subtitle, children }) {
         <div className="relative flex flex-shrink-0 items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5">
             <Logo />
-            <span className="text-lg font-bold">GST Invoice</span>
+            <Wordmark className="text-lg" light />
           </Link>
           <Link to="/" className="group flex items-center gap-1.5 h-9 px-4 rounded-full border border-white/25 bg-white/10 text-xs font-bold transition hover:bg-white hover:text-brand-700">
             See everything it does
@@ -33,7 +33,7 @@ export default function AuthShell({ title, subtitle, children }) {
           <div className="w-full max-w-sm stagger">
             <Link to="/" className="flex items-center gap-2.5 mb-8 lg:hidden">
               <Logo />
-              <span className="text-lg font-bold">GST Invoice</span>
+              <Wordmark className="text-lg" />
             </Link>
             <h1 className="text-3xl font-bold text-slate-900">{title}</h1>
             <p className="mt-2 mb-7 text-slate-500">{subtitle}</p>

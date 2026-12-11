@@ -19,7 +19,7 @@ import {
   CalendarCheck,
   Plus,
 } from "lucide-react";
-import { Logo, Spark } from "./Logo";
+import { Logo, Spark, Wordmark } from "./Logo";
 import { ASSISTANT_NAME } from "../lib/assistant";
 import { SHOW_ASSISTANT } from "../lib/flags";
 
@@ -81,7 +81,7 @@ export default function Sidebar({ open, onNavigate }) {
     >
       <div className="flex items-center gap-2.5 h-16 px-5">
         <Logo />
-        <span className="text-lg font-bold text-slate-900 tracking-tight">GST Invoice</span>
+        <Wordmark className="text-lg" />
       </div>
 
       {(SHOW_ASSISTANT || can("createInvoice")) && (

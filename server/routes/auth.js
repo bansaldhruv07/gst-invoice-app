@@ -114,7 +114,7 @@ router.post("/forgot-password", security.forgotLimit, route(async (req, res) => 
     // Not awaited, so the reply takes the same time whether or not the account exists
     sendMail({
       to: user.email,
-      subject: "Reset your GST Invoice password",
+      subject: "Reset your MunimBook password",
       text: `Hello ${user.name},\n\nOpen this link to choose a new password. It works once, for ${RESET_MINUTES} minutes:\n${link}\n\nIf you did not ask for this, ignore this email.`,
     }).catch((err) => console.error("Password reset email:", err.message));
   }

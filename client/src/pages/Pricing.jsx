@@ -71,7 +71,7 @@ export default function Pricing() {
         key:          data.keyId,
         amount:       data.amount,
         currency:     data.currency || "INR",
-        name:         "GST Invoice",
+        name:         "MunimBook",
         description:  `${data.plan.name} plan, ${period}`,
         order_id:     data.orderId,          // for order-based
         subscription_id: data.subscriptionId, // for subscription-based

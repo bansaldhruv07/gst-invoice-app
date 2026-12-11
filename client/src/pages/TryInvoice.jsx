@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ArrowRight, Download, Send, Plus, Trash2, Upload, ShieldCheck, Eraser } from "lucide-react";
-import { Logo } from "../components/Logo";
+import { Logo, Wordmark } from "../components/Logo";
 import FieldInput from "../components/FieldInput";
 import PdfPreview from "../components/invoice/PdfPreview";
 import BillDesignPicker from "../components/BillDesignPicker";
@@ -71,7 +71,7 @@ export default function TryInvoice() {
 
   useEffect(() => {
     const before = document.title;
-    document.title = "Free GST bill maker — GST Invoice";
+    document.title = "Free GST bill maker — MunimBook";
     return () => {
       document.title = before;
     };
@@ -144,7 +144,7 @@ export default function TryInvoice() {
         <div className="max-w-7xl mx-auto flex items-center gap-3 h-16 px-4">
           <Link to="/" className="flex items-center gap-2.5">
             <Logo className="w-9 h-9" />
-            <span className="text-lg font-bold text-slate-900">GST Invoice</span>
+            <Wordmark className="text-lg" />
           </Link>
           <Link to="/login" className="ml-auto px-3 py-2 text-sm font-bold text-slate-700 hover:text-brand-700">Log in</Link>
           <Link to="/register" className="btn-primary">Sign up free</Link>

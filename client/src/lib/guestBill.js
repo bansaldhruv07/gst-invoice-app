@@ -112,7 +112,7 @@ export function buildGuestBill(form) {
   };
 }
 
-const CREDIT = "Made with GST Invoice";
+const CREDIT = "Made with MunimBook";
 
 // Prints the bill in the chosen design, with one line saying where it was made
 export async function makeGuestPdf(form, design, logo, signature) {

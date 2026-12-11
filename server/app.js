@@ -49,14 +49,14 @@ app.use((req, res, next) => {
 app.use(refuseHostileInput);
 
 app.get("/", (req, res) => {
-  res.send("GST Invoice API is running 🚀");
+  res.send("MunimBook API is running 🚀");
 });
 
 // Visit /api/health to confirm the server is running
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
-    message: "GST Invoice API is running",
+    message: "MunimBook API is running",
     timestamp: new Date().toISOString(),
   });
 });
