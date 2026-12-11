@@ -22,7 +22,10 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
-      - run: npm test
+      - run: npm test 2>&1 | tee test.log
+      # Failed tests are listed on the run's summary, so they can be read without opening the log
+      - if: failure()
+        run: grep -E "^\s*not ok|^\s*(error|expected|actual|message):" test.log | head -40 | sed 's/^/::error::/'
       - run: npm audit --omit=dev --audit-level=high
 
   client:

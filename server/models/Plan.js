@@ -32,4 +32,6 @@ const planSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 
+require("../services/caches").forgetOnWrite(planSchema, { everyone: true });
+
 module.exports = mongoose.model("Plan", planSchema);

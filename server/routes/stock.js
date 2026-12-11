@@ -3,10 +3,11 @@ const router = express.Router();
 const Item = require("../models/Item");
 const StockAdjustment = require("../models/StockAdjustment");
 const { protect } = require("../middleware/auth");
+const { remember } = require("../middleware/replies");
 const { computeStock, stockHistory } = require("../services/stock");
 const { BadRequest, route, findOwned } = require("../services/common");
 
-router.use(protect);
+router.use(protect, remember);
 
 router.get("/", route(async (req, res) => {
   res.json({ success: true, stock: await computeStock(req.user._id) });

@@ -39,7 +39,7 @@ router.get("/", async (req, res) => {
       filter.name = { $regex: escapeRegex(String(search)), $options: "i" };
     }
 
-    const buyers = await Buyer.find(filter).sort({ createdAt: -1 });
+    const buyers = await Buyer.find(filter).sort({ createdAt: -1 }).lean();
 
     res.json({
       success: true,

@@ -131,7 +131,7 @@ router.post("/reset-password", security.resetLimit, route(async (req, res) => {
   const user = await User.findOneAndUpdate(
     { resetTokenHash: hashToken(token), resetTokenExpires: { $gt: new Date() }, disabled: { $ne: true } },
     { $unset: { resetTokenHash: 1, resetTokenExpires: 1 } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!user) throw new BadRequest("This reset link has expired or was already used. Ask for a new one.");
 

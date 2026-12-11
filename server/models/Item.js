@@ -85,11 +85,10 @@ const itemSchema = new mongoose.Schema(
 );
 
 // Stock counting starts today unless another date is given
-itemSchema.pre("save", function (next) {
+itemSchema.pre("save", function () {
   if (this.trackStock && !this.stockSince) {
     this.stockSince = new Date(istDate(Date.now()));
   }
-  next();
 });
 
 module.exports = mongoose.model("Item", itemSchema);

@@ -14,7 +14,7 @@ router.get("/", async (req, res) => {
     const { search } = req.query;
     const filter = { user: req.user._id };
     if (search) filter.name = { $regex: escapeRegex(String(search)), $options: "i" };
-    const sellers = await Seller.find(filter).sort({ createdAt: -1 });
+    const sellers = await Seller.find(filter).sort({ createdAt: -1 }).lean();
     res.json({ success: true, count: sellers.length, sellers });
   } catch (err) {
     sendError(req, res, err);

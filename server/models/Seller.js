@@ -24,13 +24,12 @@ const sellerSchema = new mongoose.Schema(
 );
 
 // Auto-extract state code from GSTIN
-sellerSchema.pre("save", function (next) {
+sellerSchema.pre("save", function () {
   if (this.gstin && this.gstin.length >= 2) {
     this.stateCode = this.gstin.substring(0, 2);
   } else if (this.isModified("state") || this.isModified("gstin")) {
     this.stateCode = stateCodeFor(this.state);
   }
-  next();
 });
 
 module.exports = mongoose.model("Seller", sellerSchema);

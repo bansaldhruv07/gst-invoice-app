@@ -4,6 +4,7 @@ const Invoice = require("../models/Invoice");
 const Buyer = require("../models/Buyer");
 const CreditNote = require("../models/CreditNote");
 const { protect } = require("../middleware/auth");
+const { remember } = require("../middleware/replies");
 const { canCreateInvoice } = require("../middleware/checkPlan");
 const { nextInvoiceNumber, escapeRegex } = require("../services/invoiceNumber");
 const { buildDocument, createNumbered } = require("../services/documents");
@@ -65,7 +66,7 @@ router.get("/next-number", route(async (req, res) => {
 
 // ─── GET /api/invoices/stats ──────────────────────────────────────────────────
 // Must be defined before /:id
-router.get("/stats", route(async (req, res) => {
+router.get("/stats", remember, route(async (req, res) => {
   const [[totals], counts] = await Promise.all([
     Invoice.aggregate([
       { $match: { user: req.user._id, status: { $ne: "cancelled" } } },
@@ -124,12 +125,14 @@ router.get("/", route(async (req, res) => {
   const skip = (Math.max(Number(page) || 1, 1) - 1) * pageSize;
   const [total, invoices] = await Promise.all([
     Invoice.countDocuments(filter),
+    // The lines and payments are only needed when one invoice is opened
     Invoice.find(filter)
-      .select("-signatureUrl")
+      .select("-signatureUrl -items -paymentHistory")
       .populate("buyer", "name gstin city state")
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(pageSize),
+      .limit(pageSize)
+      .lean(),
   ]);
 
   res.json({

@@ -1,11 +1,12 @@
 const express = require("express");
 const router = express.Router();
 const { protect } = require("../middleware/auth");
+const { remember } = require("../middleware/replies");
 const reports = require("../services/reports");
 const registers = require("../services/registers");
 const { route, isDateString, BadRequest } = require("../services/common");
 
-router.use(protect);
+router.use(protect, remember);
 
 function period({ from, to }) {
   if (!isDateString(from) || !isDateString(to) || from > to) {

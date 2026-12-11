@@ -22,20 +22,38 @@ function shiftMonth(month, by) {
   return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7);
 }
 
-const monthLabel = (month, style = "long") =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-IN", {
-    month: style, year: "numeric", timeZone: "UTC",
-  });
+// Formatting a date is slow, and only a handful of months are ever shown
+const labels = new Map();
+const monthLabel = (month, style = "long") => {
+  const key = `${style} ${month}`;
+  if (!labels.has(key)) {
+    labels.set(key, new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-IN", {
+      month: style, year: "numeric", timeZone: "UTC",
+    }));
+  }
+  return labels.get(key);
+};
+
+// Records grouped by the month their date falls in, so each is dated only once
+function byMonth(list, key) {
+  const groups = new Map();
+  for (const x of list) {
+    const month = istDate(x[key]).slice(0, 7);
+    if (!groups.has(month)) groups.set(month, []);
+    groups.get(month).push(x);
+  }
+  return groups;
+}
 
 const rupees = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function monthFigures({ invoices, notes, purchases, expenses }, month) {
-  const inMonth = (list, key) => list.filter((x) => istDate(x[key]).startsWith(month));
-  const sales = inMonth(invoices, "invoiceDate");
-  const returns = inMonth(notes, "date");
-  const buys = inMonth(purchases, "purchaseDate");
+  const inMonth = (groups) => groups.get(month) || [];
+  const sales = inMonth(invoices);
+  const returns = inMonth(notes);
+  const buys = inMonth(purchases);
   const outputTax = round2(total(sales, (i) => i.totalTax) - total(returns, (n) => n.totalTax));
   const inputTax = total(buys.filter(claimsCredit), (p) => p.totalTax);
   return {
@@ -47,7 +65,7 @@ function monthFigures({ invoices, notes, purchases, expenses }, month) {
     returns: total(returns, (n) => n.grandTotal),
     purchaseCount: buys.length,
     purchases: total(buys, (p) => p.grandTotal),
-    expenses: total(inMonth(expenses, "date"), (e) => e.amount),
+    expenses: total(inMonth(expenses), (e) => e.amount),
     outputTax,
     inputTax,
     netTax: round2(outputTax - inputTax),
@@ -95,7 +113,12 @@ async function buildInsights(user) {
   const today = istDate(Date.now());
   const month = today.slice(0, 7);
   const dayOfMonth = Number(today.slice(8, 10));
-  const data = { invoices, notes, purchases, expenses };
+  const data = {
+    invoices: byMonth(invoices, "invoiceDate"),
+    notes: byMonth(notes, "date"),
+    purchases: byMonth(purchases, "purchaseDate"),
+    expenses: byMonth(expenses, "date"),
+  };
   const trend = [-5, -4, -3, -2, -1, 0].map((by) => monthFigures(data, shiftMonth(month, by)));
   const thisMonth = trend[5];
   const lastMonth = trend[4];

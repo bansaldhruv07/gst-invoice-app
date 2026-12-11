@@ -44,11 +44,15 @@ export default function PdfPreview({ blob, label }) {
         await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
         if (cancelled) return;
         canvases.push(canvas);
+        // The first page is shown as soon as it is drawn; the rest follow. Until
+        // then the old pages stay, so the screen does not blink.
+        const holder = box.current.querySelector("[data-pages]");
+        if (n === 1) {
+          holder.replaceChildren(canvas);
+          setPages({ blob, count: 1 });
+          setFailed(false);
+        } else holder.append(canvas);
       }
-      // Swapped in all at once, so the old pages stay until the new ones are ready
-      box.current.querySelector("[data-pages]").replaceChildren(...canvases);
-      setPages({ blob, count: canvases.length });
-      setFailed(false);
     };
     draw().catch((err) => {
       if (cancelled) return;

@@ -19,7 +19,7 @@ router.use(protect);
 // Billing staff do not see what a product costs
 function visible(req, item) {
   if (req.role !== "staff") return item;
-  const { purchasePrice: _cost, ...rest } = item.toObject();
+  const { purchasePrice: _cost, ...rest } = item.toObject ? item.toObject() : item;
   return rest;
 }
 
@@ -43,7 +43,7 @@ router.get("/", async (req, res) => {
       filter.gstPercent = Number(gstPercent);
     }
 
-    const items = await Item.find(filter).sort({ createdAt: -1 });
+    const items = await Item.find(filter).sort({ createdAt: -1 }).lean();
 
     res.json({
       success: true,

@@ -24,7 +24,8 @@ router.get("/", route(async (req, res) => {
     .select("-signatureUrl")
     .populate("buyer", "name gstin mobile")
     .sort({ createdAt: -1 })
-    .limit(500);
+    .limit(500)
+    .lean();
   res.json({ success: true, quotations });
 }));
 

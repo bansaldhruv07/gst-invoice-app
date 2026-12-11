@@ -89,14 +89,13 @@ userSchema.index(
 
 // ─── Pre-save hook: hash password before saving to DB ─────────────────────────
 // This runs automatically every time a user document is saved
-userSchema.pre("save", async function (next) {
+userSchema.pre("save", async function () {
   // Only hash if password was actually changed (not on other updates)
-  if (!this.isModified("password")) return next();
+  if (!this.isModified("password")) return;
 
   // Salt rounds = 10 means bcrypt runs 2^10 = 1024 hashing iterations
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
 // ─── Instance method: compare plain password with hashed one ──────────────────
@@ -104,5 +103,8 @@ userSchema.pre("save", async function (next) {
 userSchema.methods.comparePassword = async function (candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.password);
 };
+
+// Whoever is signed in is remembered for a few seconds; a change is seen at once
+require("../services/caches").forgetOnWrite(userSchema);
 
 module.exports = mongoose.model("User", userSchema);

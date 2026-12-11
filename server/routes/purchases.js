@@ -118,7 +118,8 @@ router.get("/", async (req, res) => {
       .populate("seller", "name gstin city state")
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(Number(limit));
+      .limit(Number(limit))
+      .lean();
 
     res.json({ success: true, total, page: Number(page), totalPages: Math.ceil(total / Number(limit)), purchases });
   } catch (err) {

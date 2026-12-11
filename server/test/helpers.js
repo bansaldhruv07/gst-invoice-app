@@ -67,7 +67,7 @@ async function start({ assistant = true } = {}) {
     const subscription = await Subscription.findOneAndUpdate(
       { user: userId },
       { user: userId, plan: plan._id, status: "active", currentPeriodEnd: new Date(Date.now() + 30 * 86400000) },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
     );
     await User.updateOne({ _id: userId }, { subscription: subscription._id });
   }
@@ -100,7 +100,7 @@ async function start({ assistant = true } = {}) {
     await database.stop();
   }
 
-  return { call, register, givePlan, shop, stop, mongoose };
+  return { call, register, givePlan, shop, stop, mongoose, base };
 }
 
 module.exports = { start };
