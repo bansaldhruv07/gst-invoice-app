@@ -28,7 +28,8 @@ router.get("/", route(async (req, res) => {
     .populate("buyer", "name")
     .populate("invoice", "invoiceNumber")
     .sort({ createdAt: -1 })
-    .limit(500);
+    .limit(500)
+    .lean();
   res.json({ success: true, creditNotes });
 }));
 

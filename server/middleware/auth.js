@@ -3,12 +3,29 @@ const User = require("../models/User");
 const { allows } = require("../services/permissions");
 const activity = require("../services/activity");
 const { getUserPlan } = require("./checkPlan");
+const { accounts, bump } = require("../services/caches");
+
+const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
 
 const refuse = (res, status, message) => res.status(status).json({ success: false, message });
 
 // Left out of every request: secrets, and the logo and signature pictures, which
 // are large and only needed on the business profile
 const PRIVATE_FIELDS = "-password -resetTokenHash -resetTokenExpires -logoUrl -supplierSignatureUrl";
+const LEFT_OUT = { password: 0, resetTokenHash: 0, resetTokenExpires: 0, logoUrl: 0, supplierSignatureUrl: 0 };
+
+// The record of a signed-in person. It is remembered for a few seconds (and
+// forgotten as soon as it changes), because every request needs it.
+async function loadAccount(id) {
+  const key = String(id);
+  let stored = accounts.get(key);
+  if (!stored) {
+    const found = await User.findById(id).select(PRIVATE_FIELDS).lean();
+    if (!found) return null;
+    stored = accounts.set(key, found);
+  }
+  return User.hydrate(stored, LEFT_OUT);
+}
 
 // ─── protect middleware ───────────────────────────────────────────────────────
 // Add this to any route that requires login. It sets:
@@ -26,7 +43,7 @@ const protect = async (req, res, next) => {
     // Throws if the token is expired or has been tampered with
     const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
 
-    const actor = await User.findById(decoded.id).select(PRIVATE_FIELDS);
+    const actor = await loadAccount(decoded.id);
     if (!actor || actor.disabled) {
       return refuse(res, 401, "Not authorized — this login is no longer active");
     }
@@ -37,7 +54,7 @@ const protect = async (req, res, next) => {
 
     let user = actor;
     if (actor.owner) {
-      user = await User.findById(actor.owner).select(PRIVATE_FIELDS);
+      user = await loadAccount(actor.owner);
       if (!user) return refuse(res, 401, "Not authorized — the business account no longer exists");
       const { plan } = await getUserPlan(user._id);
       if (!plan?.features?.multiUser) {
@@ -54,6 +71,8 @@ const protect = async (req, res, next) => {
     if (!allows(req.role, req.method, path)) {
       return refuse(res, 403, "Your login does not have access to this. Ask the business owner.");
     }
+    // Any change to the business's records makes remembered answers out of date
+    if (!SAFE.has(req.method)) res.on("finish", () => bump(user._id));
     activity.watch(req, res, path);
     next();
   } catch (err) {

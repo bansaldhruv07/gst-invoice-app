@@ -100,7 +100,7 @@ async function start({ assistant = true } = {}) {
     await database.stop();
   }
 
-  return { call, register, givePlan, shop, stop, mongoose };
+  return { call, register, givePlan, shop, stop, mongoose, base };
 }
 
 module.exports = { start };

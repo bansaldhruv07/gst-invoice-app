@@ -2,6 +2,7 @@
 // start it on their own.
 const express = require("express");
 const cors = require("cors");
+const compression = require("compression");
 const { securityHeaders, generalLimit, refuseHostileInput } = require("./middleware/security");
 const { sendError } = require("./services/common");
 
@@ -16,6 +17,9 @@ app.set("query parser", "simple");
 
 // ─── Middleware ────────────────────────────────────────────────────────────────
 app.use(securityHeaders);
+
+// Answers are sent compressed, which matters on a mobile connection
+app.use(compression({ threshold: 1024, level: 3 }));
 
 // Allow requests from your React frontend (localhost:5173 in dev)
 // The production frontend, tolerating a trailing slash in the setting. The

@@ -105,4 +105,7 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.password);
 };
 
+// Whoever is signed in is remembered for a few seconds; a change is seen at once
+require("../services/caches").forgetOnWrite(userSchema);
+
 module.exports = mongoose.model("User", userSchema);

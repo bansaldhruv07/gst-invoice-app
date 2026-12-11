@@ -47,4 +47,6 @@ const subscriptionSchema = new mongoose.Schema({
   }],
 }, { timestamps: true });
 
+require("../services/caches").forgetOnWrite(subscriptionSchema, { userField: "user" });
+
 module.exports = mongoose.model("Subscription", subscriptionSchema);

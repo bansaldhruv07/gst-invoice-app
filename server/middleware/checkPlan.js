@@ -6,6 +6,7 @@ const Buyer        = require("../models/Buyer");
 const Item         = require("../models/Item");
 const { deletedThisMonth } = require("../services/usage");
 const { sendError } = require("../services/common");
+const { plans } = require("../services/caches");
 
 // Auto-debit renewals reach us by webhook, which can lag the billing date
 const RENEWAL_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -21,21 +22,26 @@ function isEntitled(sub) {
 }
 
 // ─── Helper: get user's active plan + limits ──────────────────────────────────
+// The records are remembered for a few seconds and forgotten when a plan or
+// subscription changes; whether the plan has ended is worked out on every call.
 async function getUserPlan(userId) {
-  const user = await User.findById(userId).select("subscription").populate({
-    path:     "subscription",
-    populate: { path: "plan" },
-  });
-
-  // If no subscription or expired, use free plan
-  const sub    = user.subscription;
-  const isActive = isEntitled(sub);
-
-  if (!isActive) {
-    const freePlan = await Plan.findOne({ name: "free" });
-    return { plan: freePlan, sub: null, isActive: false };
+  const key = String(userId);
+  let stored = plans.get(key);
+  if (!stored) {
+    const user = await User.findById(userId).select("subscription").populate({
+      path:     "subscription",
+      populate: { path: "plan" },
+    }).lean();
+    const sub = user?.subscription || null;
+    // Without a paid plan (or when it has ended) the free plan applies
+    const freePlan = isEntitled(sub) ? null : await Plan.findOne({ name: "free" }).lean();
+    stored = plans.set(key, { sub, freePlan });
   }
 
+  const { sub, freePlan } = stored;
+  if (!isEntitled(sub)) {
+    return { plan: freePlan || (await Plan.findOne({ name: "free" }).lean()), sub: null, isActive: false };
+  }
   return { plan: sub.plan, sub, isActive: true };
 }
 
@@ -72,7 +78,8 @@ const canCreateInvoice = async (req, res, next) => {
 
     // Attach plan info to request for use in route
     req.plan = plan;
-    req.sub  = sub;
+    // The usage count is saved on this record, so it is read afresh
+    req.sub  = sub ? await Subscription.findById(sub._id) : null;
     next();
   } catch (err) {
     sendError(req, res, err);

@@ -3,10 +3,11 @@ const router = express.Router();
 const Buyer = require("../models/Buyer");
 const Seller = require("../models/Seller");
 const { protect } = require("../middleware/auth");
+const { remember } = require("../middleware/replies");
 const ledger = require("../services/ledger");
 const { route, findOwned, isDateString } = require("../services/common");
 
-router.use(protect);
+router.use(protect, remember);
 
 const period = ({ from, to }) => [isDateString(from) ? from : "", isDateString(to) ? to : ""];
 

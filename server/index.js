@@ -23,7 +23,13 @@ const app = require("./app");
 const { seedPlans } = require("./services/seedPlans");
 
 mongoose
-  .connect(process.env.MONGO_URI)
+  .connect(process.env.MONGO_URI, {
+    // Many people at once share a few connections to the database
+    maxPoolSize: Number(process.env.DB_POOL) || 20,
+    // Fail in a few seconds instead of leaving a page spinning
+    serverSelectionTimeoutMS: 10000,
+    socketTimeoutMS: 45000,
+  })
   .then(async () => {
     console.log("✅ MongoDB connected successfully");
 
