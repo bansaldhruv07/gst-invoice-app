@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ArrowRight, Download, Send, Plus, Trash2, Upload, ShieldCheck, Eraser } from "lucide-react";
 import { Logo } from "../components/Logo";
+import FieldInput from "../components/FieldInput";
 import PdfPreview from "../components/invoice/PdfPreview";
 import BillDesignPicker from "../components/BillDesignPicker";
 import { Section, Cells, Cell } from "../components/mobile/Rows";
@@ -41,14 +42,14 @@ function PartyFields({ party, onChange, seller }) {
   return (
     <Cells>
       <Cell label={seller ? "Business name" : "Buyer name"} wide><input maxLength={90} {...bind("name")} /></Cell>
-      <Cell label="GSTIN (optional)"><input maxLength={15} value={party.gstin} onChange={(e) => gstin(e.target.value)} className="cell-input" /></Cell>
+      <Cell label="GSTIN (optional)"><FieldInput kind="gstin" value={party.gstin} onChange={gstin} className="cell-input" /></Cell>
       <Cell label="State">
         <select {...bind("state")}>
           {STATE_OPTIONS.map((s) => <option key={s.code} value={s.name}>{s.name}</option>)}
         </select>
       </Cell>
       <Cell label="Address" wide={!seller}><input maxLength={200} {...bind("address")} /></Cell>
-      {seller && <Cell label="Phone"><input type="tel" maxLength={20} {...bind("phone")} /></Cell>}
+      {seller && <Cell label="Phone"><FieldInput kind="phone" value={party.phone} onChange={(v) => onChange({ phone: v })} className="cell-input" /></Cell>}
     </Cells>
   );
 }

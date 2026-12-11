@@ -4,6 +4,7 @@ import { Cells, Cell, TotalRow } from "../mobile/Rows";
 import { calculateLine } from "../../lib/gst";
 import { UNITS, UNIT_LABELS, GST_RATES } from "../../lib/units";
 import { money } from "../../lib/format";
+import FieldInput from "../FieldInput";
 
 const KINDS = [
   ["percent", "(% Percent wise)"],
@@ -48,7 +49,7 @@ export default function PriceFields({ form, set, priceKey, priceLabel, quantityK
         <Cell label="Quantity">
           {input(quantityKey, { type: "number", min: "0", step: "0.001", inputMode: "decimal", required: requireQuantity })}
         </Cell>
-        <Cell label="HSN / SAC code">{input("hsn", { inputMode: "numeric" })}</Cell>
+        <Cell label="HSN / SAC code"><FieldInput kind="hsn" className="cell-input" value={form.hsn ?? ""} onChange={(v) => set("hsn", v)} /></Cell>
         <Cell label={priceLabel} note={priceExtra}>
           {input(priceKey, { type: "number", min: "0", step: "0.001", inputMode: "decimal" })}
         </Cell>

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
+import FieldInput from "../FieldInput";
 import Sheet from "../mobile/Sheet";
 import { Cells, Cell } from "../mobile/Rows";
 import { todayISO } from "../../lib/period";
@@ -73,7 +74,7 @@ export default function WorkerForm({ worker, onClose, onSaved }) {
     >
       <Cells>
         <Cell label="Name" wide><input required autoFocus maxLength={80} {...bind("name")} /></Cell>
-        <Cell label="Mobile (optional)"><input type="tel" inputMode="tel" maxLength={15} {...bind("mobile")} /></Cell>
+        <Cell label="Mobile (optional)"><FieldInput kind="mobile" className="cell-input" value={form.mobile} onChange={(v) => setForm((f) => ({ ...f, mobile: v }))} /></Cell>
         <Cell label="Work (optional)"><input placeholder="Helper, driver…" maxLength={60} {...bind("work")} /></Cell>
         <Cell label="Pay type">
           <select {...bind("payType")}>

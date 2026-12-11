@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { formatOf } = require("../services/fields");
 const { stateCodeFor } = require("../services/states");
 
 const buyerSchema = new mongoose.Schema(
@@ -55,6 +56,7 @@ const buyerSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: "",
+      validate: formatOf("pincode", "pincode"),
     },
     gstTreatment: {
       type: String,
@@ -83,12 +85,14 @@ const buyerSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: "",
+      validate: formatOf("contactMobile", "mobile"),
     },
     email: {
       type: String,
       trim: true,
       lowercase: true,
       default: "",
+      validate: formatOf("email", "email"),
     },
   },
   {

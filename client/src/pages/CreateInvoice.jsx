@@ -20,6 +20,7 @@ import { STATE_OPTIONS, GST_STATES } from "../lib/states";
 import { readImage } from "../lib/image";
 import { todayISO } from "../lib/period";
 import { useCan } from "../context/AuthContext";
+import FieldInput from "../components/FieldInput";
 
 const day = (value) => (value ? String(value).slice(0, 10) : "");
 let lineKey = 0;
@@ -76,6 +77,12 @@ export default function CreateInvoice() {
 }
 
 // A small screen that edits some fields together
+// Which of these details have a fixed format
+const FORMAT_OF = {
+  gstin: "gstin", phone: "phone", pincode: "pincode", stateCode: "stateCode", vehicleNumber: "vehicle",
+  transporterId: "transporterId", ewayBillNumber: "ewayBill", bankAccount: "bankAccount", bankIfsc: "ifsc",
+};
+
 function FieldsSheet({ title, fields, values, onSave, onClose, children }) {
   const [form, setForm] = useState(values);
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
@@ -87,8 +94,13 @@ function FieldsSheet({ title, fields, values, onSave, onClose, children }) {
       <Cells>
         {fields.map(([key, label, type = "text", placeholder]) => (
           <Cell key={key} label={label} wide>
-            <input type={type} placeholder={placeholder} className="cell-input" value={form[key] ?? ""}
-              onChange={(e) => set(key, e.target.value)} />
+            {FORMAT_OF[key] ? (
+              <FieldInput kind={FORMAT_OF[key]} className="cell-input" value={form[key] ?? ""} onChange={(v) => set(key, v)}
+                {...(placeholder ? { placeholder } : {})} />
+            ) : (
+              <input type={type} placeholder={placeholder} className="cell-input" value={form[key] ?? ""}
+                onChange={(e) => set(key, e.target.value)} />
+            )}
           </Cell>
         ))}
       </Cells>
@@ -539,12 +551,16 @@ function InvoiceForm({ editId }) {
                 {[["name", "Consignee Name", true], ["gstin", "Consignee GSTIN"], ["address", "Consignee Address", true], ["city", "Consignee City"], ["pincode", "Consignee Pincode"]].map(([key, label, wide]) => (
                   <label key={key} className={wide ? "col-span-2" : ""}>
                     <span className="label">{label}</span>
-                    <input className="input" value={consignee[key] || ""} maxLength={key === "gstin" ? 15 : 200}
-                      onChange={(e) => {
-                        const value = key === "gstin" ? e.target.value.toUpperCase() : e.target.value;
-                        const state = key === "gstin" && GST_STATES[value.slice(0, 2)];
-                        setConsignee((c) => ({ ...c, [key]: value, ...(state ? { state } : {}) }));
-                      }} />
+                    {key === "gstin" || key === "pincode" ? (
+                      <FieldInput kind={key} value={consignee[key] || ""}
+                        onChange={(value) => {
+                          const state = key === "gstin" && GST_STATES[value.slice(0, 2)];
+                          setConsignee((c) => ({ ...c, [key]: value, ...(state ? { state } : {}) }));
+                        }} />
+                    ) : (
+                      <input className="input" value={consignee[key] || ""} maxLength={200}
+                        onChange={(e) => setConsignee((c) => ({ ...c, [key]: e.target.value }))} />
+                    )}
                   </label>
                 ))}
                 <label className="col-span-2">

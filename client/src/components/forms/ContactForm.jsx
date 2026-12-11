@@ -6,6 +6,7 @@ import Sheet from "../mobile/Sheet";
 import { Field } from "../Modal";
 import { STATE_OPTIONS, GST_STATES } from "../../lib/states";
 import { useCan } from "../../context/AuthContext";
+import FieldInput from "../FieldInput";
 
 const EMPTY = {
   name: "", gstin: "", address: "", city: "", state: "", pincode: "", mobile: "", email: "",
@@ -34,6 +35,8 @@ export default function ContactForm({ kind, contact = {}, onClose, onSaved, onLi
     onChange: (e) => setForm((f) => ({ ...f, [key]: e.target.value })),
     className: "input",
   });
+
+  const put = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
 
   // The first two digits of a GSTIN give the state
   const setGstin = (value) => {
@@ -83,14 +86,14 @@ export default function ContactForm({ kind, contact = {}, onClose, onSaved, onLi
     >
       <div className="form-lines grid grid-cols-2 gap-x-4 gap-y-4 p-4 sm:p-5">
         <Field label="GSTIN" wide note="Leave blank if unregistered.">
-          <input autoFocus maxLength={15} value={form.gstin} onChange={(e) => setGstin(e.target.value)} className="input font-mono" />
+          <FieldInput autoFocus kind="gstin" value={form.gstin} onChange={setGstin} className="input font-mono" />
         </Field>
         <Field label="Name" wide><input required {...bind("name")} /></Field>
-        <Field label="Email" wide><input type="email" {...bind("email")} /></Field>
-        <Field label="Mobile" wide note="Used for WhatsApp reminders."><input type="tel" {...bind("mobile")} /></Field>
+        <Field label="Email" wide><FieldInput kind="email" value={form.email} onChange={put("email")} /></Field>
+        <Field label="Mobile" wide note="Used for WhatsApp reminders."><FieldInput kind="contactMobile" value={form.mobile} onChange={put("mobile")} /></Field>
         <Field label="Address" wide><input {...bind("address")} /></Field>
         <Field label="City"><input {...bind("city")} /></Field>
-        <Field label="Pincode"><input inputMode="numeric" maxLength={6} {...bind("pincode")} /></Field>
+        <Field label="Pincode"><FieldInput kind="pincode" value={form.pincode} onChange={put("pincode")} /></Field>
         <Field label="State" wide>
           <select {...bind("state")}>
             <option value="">Select a state</option>

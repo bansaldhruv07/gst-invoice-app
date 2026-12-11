@@ -38,7 +38,9 @@ function sendError(req, res, err) {
           ? "That record could not be found"
           : err.name === "VersionError"
             ? CHANGED
-            : err.message,
+            : err.name === "ValidationError" && err.errors
+              ? Object.values(err.errors).map((e) => e.message).join(", ")
+              : err.message,
   });
 }
 

@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { UserPlus, ReceiptText, BookOpenCheck, KeyRound, Trash2, Pause, Play, Lock } from "lucide-react";
 import api from "../api/axios";
 import Modal, { Field } from "../components/Modal";
+import FieldInput from "../components/FieldInput";
 import { Spinner, EmptyState } from "../components/ui";
 
 const ROLES = {
@@ -57,9 +58,9 @@ function MemberForm({ onClose, onSaved }) {
       }>
       <div className="space-y-4">
         <Field label="Name"><input required autoFocus {...bind("name")} /></Field>
-        <Field label="Email" note="They sign in with this."><input required type="email" autoComplete="off" {...bind("email")} /></Field>
+        <Field label="Email" note="They sign in with this."><FieldInput kind="email" required autoComplete="off" value={form.email} onChange={(v) => setForm((f) => ({ ...f, email: v }))} /></Field>
         <Field label="Mobile number" note="Optional. They can sign in with it.">
-          <input type="tel" inputMode="tel" maxLength={15} autoComplete="off" {...bind("mobile")} />
+          <FieldInput kind="mobile" autoComplete="off" value={form.mobile} onChange={(v) => setForm((f) => ({ ...f, mobile: v }))} />
         </Field>
         <Field label="Password" note="At least 8 characters. They can change it in Settings.">
           <input required minLength={8} maxLength={72} type="text" autoComplete="off" {...bind("password")} />

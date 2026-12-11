@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { formatOf } = require("../services/fields");
 const { stateCodeFor } = require("../services/states");
 
 const sellerSchema = new mongoose.Schema(
@@ -9,16 +10,16 @@ const sellerSchema = new mongoose.Schema(
       required: true,
     },
     name:    { type: String, required: true, trim: true },
-    gstin:   { type: String, trim: true, uppercase: true, default: "" },
+    gstin:   { type: String, trim: true, uppercase: true, default: "", validate: formatOf("gstin", "gstin") },
     stateCode: { type: String, default: "" },
     address: { type: String, default: "" },
     city:    { type: String, default: "" },
     state:   { type: String, default: "" },
-    pincode: { type: String, default: "" },
-    mobile:  { type: String, default: "" },
+    pincode: { type: String, trim: true, default: "", validate: formatOf("pincode", "pincode") },
+    mobile:  { type: String, trim: true, default: "", validate: formatOf("contactMobile", "mobile") },
     // What the business already owed this seller when they were added here
     openingBalance: { type: Number, default: 0, min: 0 },
-    email:   { type: String, default: "", lowercase: true },
+    email:   { type: String, trim: true, default: "", lowercase: true, validate: formatOf("email", "email") },
   },
   { timestamps: true }
 );

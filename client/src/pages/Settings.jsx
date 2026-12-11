@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { Upload } from "lucide-react";
 import { useBusiness } from "../context/BusinessContext";
 import { STATE_OPTIONS, GST_STATES, stateCodeFor } from "../lib/states";
+import FieldInput from "../components/FieldInput";
 import { defaultTerms } from "../lib/terms";
 import { Spinner, EmptyState } from "../components/ui";
 import AccountSettings from "../components/AccountSettings";
@@ -117,7 +118,7 @@ function SettingsForm({ business, onSaved }) {
 
   // The first two digits of a GSTIN are the state code
   const setGstin = (value) => {
-    const gstin = value.toUpperCase();
+    const gstin = value;
     const code = gstin.slice(0, 2);
     setForm((f) => ({
       ...f,
@@ -156,16 +157,16 @@ function SettingsForm({ business, onSaved }) {
           <input required {...bind("name")} />
         </Field>
         <Field label="GSTIN">
-          <input maxLength={15} value={form.gstin ?? ""} onChange={(e) => setGstin(e.target.value)} className="input font-mono" />
+          <FieldInput kind="gstin" value={form.gstin} onChange={setGstin} className="input font-mono" />
         </Field>
         <Field label="PAN" note="Kept on your profile; not printed on the invoice.">
-          <input maxLength={10} {...bind("pan", (v) => v.toUpperCase())} />
+          <FieldInput kind="pan" value={form.pan} onChange={(v) => set("pan", v)} />
         </Field>
         <Field label="Phone">
-          <input required type="tel" {...bind("phone")} />
+          <FieldInput kind="phone" required value={form.phone} onChange={(v) => set("phone", v)} />
         </Field>
         <Field label="Email">
-          <input type="email" {...bind("email")} />
+          <FieldInput kind="email" value={form.email} onChange={(v) => set("email", v)} />
         </Field>
         <Field label="Address" wide>
           <input {...bind("address")} />
@@ -174,7 +175,7 @@ function SettingsForm({ business, onSaved }) {
           <input {...bind("city")} />
         </Field>
         <Field label="Pincode">
-          <input inputMode="numeric" maxLength={6} {...bind("pincode")} />
+          <FieldInput kind="pincode" value={form.pincode} onChange={(v) => set("pincode", v)} />
         </Field>
         <Field label="State">
           <select value={form.state ?? ""} onChange={(e) => setState(e.target.value)} className="input">
@@ -184,7 +185,7 @@ function SettingsForm({ business, onSaved }) {
           </select>
         </Field>
         <Field label="GST state code" note="Decides between CGST + SGST and IGST.">
-          <input maxLength={2} inputMode="numeric" {...bind("stateCode")} />
+          <FieldInput kind="stateCode" value={form.stateCode} onChange={(v) => set("stateCode", v)} />
         </Field>
       </Section>
 
@@ -197,11 +198,11 @@ function SettingsForm({ business, onSaved }) {
 
       <Section title="Bank account" hint="Where buyers should pay. Printed on the invoice.">
         <Field label="Bank name"><input {...bind("bankName")} /></Field>
-        <Field label="Account number"><input inputMode="numeric" {...bind("bankAccount")} /></Field>
-        <Field label="IFSC code"><input maxLength={11} {...bind("bankIfsc", (v) => v.toUpperCase())} /></Field>
+        <Field label="Account number"><FieldInput kind="bankAccount" value={form.bankAccount} onChange={(v) => set("bankAccount", v)} /></Field>
+        <Field label="IFSC code"><FieldInput kind="ifsc" value={form.bankIfsc} onChange={(v) => set("bankIfsc", v)} /></Field>
         <Field label="Branch"><input {...bind("bankBranch")} /></Field>
         <Field label="UPI ID" wide note="Shows a payment QR on every unpaid invoice screen. It is not printed on the bill.">
-          <input placeholder="shopname@bank" maxLength={100} {...bind("upiId", (v) => v.trim())} />
+          <FieldInput kind="upi" placeholder="shopname@bank" value={form.upiId} onChange={(v) => set("upiId", v)} />
         </Field>
       </Section>
 
