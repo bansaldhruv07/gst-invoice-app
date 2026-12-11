@@ -2,7 +2,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import { jsPDF } from "jspdf";
 import { registerFonts } from "../src/lib/invoiceLayout.js";
 import { renderBill } from "../src/lib/renderBill.js";
@@ -11,8 +10,7 @@ import { SELLER, sampleInvoice } from "../src/lib/sampleBill.js";
 import { blankForm, sampleForm, buildGuestBill, missingFrom } from "../src/lib/guestBill.js";
 import { priceOf } from "../src/lib/pricing.js";
 
-const require = createRequire(import.meta.url);
-const font = (file) => fs.readFileSync(require.resolve(`dejavu-fonts-ttf/ttf/${file}`)).toString("base64");
+const font = (file) => fs.readFileSync(new URL(`../src/assets/fonts/${file}`, import.meta.url)).toString("base64");
 const fonts = { regular: font("DejaVuSans.ttf"), bold: font("DejaVuSans-Bold.ttf") };
 
 function draw(options) {

@@ -1,7 +1,7 @@
 // Browser side of PDF generation: loads fonts and images, then saves or shares.
 import api from "../api/axios";
-import regularUrl from "dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url";
-import boldUrl from "dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf?url";
+import regularUrl from "../assets/fonts/DejaVuSans.ttf?url";
+import boldUrl from "../assets/fonts/DejaVuSans-Bold.ttf?url";
 
 let fontCache = null;
 

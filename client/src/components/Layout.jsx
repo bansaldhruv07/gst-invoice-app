@@ -13,6 +13,7 @@ import { useCan } from "../context/AuthContext";
 import { SHOW_ASSISTANT } from "../lib/flags";
 import { MenuContext } from "./mobile/menu";
 import { Spinner } from "./ui";
+import { prepareBills } from "../lib/prepareBills";
 
 const TITLES = [
   [/^\/team/, "Team"],
@@ -56,6 +57,7 @@ function Shell() {
     const timer = setTimeout(() => {
       import("../pages/CreateInvoice").catch(() => {});
       import("../pages/InvoiceDetail").catch(() => {});
+      prepareBills();
     }, 1500);
     return () => clearTimeout(timer);
   }, []);
