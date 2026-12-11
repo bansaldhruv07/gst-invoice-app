@@ -5,6 +5,7 @@ const cors = require("cors");
 const compression = require("compression");
 const { securityHeaders, generalLimit, refuseHostileInput } = require("./middleware/security");
 const { sendError } = require("./services/common");
+const { websiteList } = require("./services/origins");
 
 const app = express();
 
@@ -24,11 +25,12 @@ app.use(compression({ threshold: 1024, level: 3 }));
 // Allow requests from your React frontend (localhost:5173 in dev)
 // The production frontend, tolerating a trailing slash in the setting. The
 // development addresses are accepted only away from the hosting service.
-const website = (process.env.CLIENT_URL || "").replace(/\/+$/, "");
+// CLIENT_URL may list several addresses, such as a second domain
+const websites = websiteList(process.env.CLIENT_URL);
 const development = process.env.RENDER ? [] : ["http://localhost:5173", "http://localhost:3000"];
 app.use(
   cors({
-    origin: [...development, website].filter(Boolean),
+    origin: [...development, ...websites],
     credentials: true,
     // The browser may remember this permission, instead of asking before each request
     maxAge: 86400,
