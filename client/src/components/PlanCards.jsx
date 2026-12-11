@@ -69,8 +69,8 @@ export default function PlanCards({ plans, period, current, action }) {
             </p>
             <p className="mt-1 min-h-[1.25rem] text-xs text-slate-500">
               {amount === 0 ? "No card needed"
-                : period === "yearly" ? `About ${rupees(perMonth)} a month${saving > 0 ? `, you save ${rupees(saving)}` : ""}`
-                  : "Billed every month"}
+                : period === "yearly" ? `One payment for 12 months, about ${rupees(perMonth)} a month${saving > 0 ? `. You save ${rupees(saving)}` : ""}`
+                  : "Pay month by month, stop any time"}
             </p>
 
             <ul className="mt-5 mb-6 space-y-2.5 text-sm text-slate-700">

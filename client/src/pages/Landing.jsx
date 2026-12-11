@@ -221,7 +221,7 @@ function Pricing() {
     <section id="pricing" ref={ref} className="scroll-mt-16 bg-white border-y border-slate-200">
       <div className="max-w-5xl mx-auto px-5 py-20 text-center">
         <h2 className="reveal text-3xl sm:text-4xl font-bold text-slate-900">Start free. Upgrade when you grow.</h2>
-        <p className="reveal mt-3 text-slate-600">Plans differ in how much you can bill. Pay monthly, or yearly and save.</p>
+        <p className="reveal mt-3 text-slate-600">Plans differ in how much you can bill. Pay month by month, or pay once for the whole year and save.</p>
         {plans.length === 0 ? (
           <Link to="/register" className="btn-primary mt-8">Create a free account</Link>
         ) : (

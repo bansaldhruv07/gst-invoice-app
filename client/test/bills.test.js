@@ -76,6 +76,22 @@ test("the free bill maker works out tax from the two states", () => {
   assert.equal(supply.grandTotal, 9270);
 });
 
+test("the free bill maker has the details of a full bill", () => {
+  const form = sampleForm("2026-11-28");
+  const plain = buildGuestBill(form).invoice;
+  const full = buildGuestBill({
+    ...form, discountType: "percent", discountValue: "10", vehicleNumber: "DL1LAB1234", ewayBillNumber: "123456789012",
+    dueDate: "2026-12-13", copies: ["recipient", "transporter"],
+  }).invoice;
+  assert.ok(full.discountAmount > 0 && full.grandTotal < plain.grandTotal, "the discount is taken off");
+  assert.deepEqual([full.vehicleNumber, full.ewayBillNumber, full.printCopies.length], ["DL1LAB1234", "123456789012", 2]);
+  assert.ok(plain.terms.includes("Goods once sold"), "the sample has terms");
+  const drawn = draw({ template: "modern", invoice: full, supplier: buildGuestBill(form).supplier });
+  assert.equal(drawn.pages, 2, "two copies, two pages");
+  assert.match(missingFrom({ ...form, vehicleNumber: "1" }), /Vehicle number/);
+  assert.match(missingFrom({ ...form, discountType: "percent", discountValue: "150" }), /100%/);
+});
+
 test("the free bill maker says what is missing", () => {
   const form = blankForm("2026-11-28");
   assert.match(missingFrom(form), /business name/);
