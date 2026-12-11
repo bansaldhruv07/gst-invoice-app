@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "GST Invoice App Backend",
   "main": "index.js",
+  "engines": { "node": ">=20.19.0" },
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
@@ -18,7 +19,7 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.4.1",
+    "mongoose": "^9.13.4",
     "razorpay": "^2.9.6"
   },
   "config": {

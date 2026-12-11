@@ -98,13 +98,12 @@ const buyerSchema = new mongoose.Schema(
 
 // ─── Auto-extract state code from GSTIN before saving ────────────────────────
 // GSTIN starts with 2-digit state code, e.g. "07AAAAA0000A1Z5" → stateCode = "07"
-buyerSchema.pre("save", function (next) {
+buyerSchema.pre("save", function () {
   if (this.gstin && this.gstin.length >= 2) {
     this.stateCode = this.gstin.substring(0, 2);
   } else if (this.isModified("state") || this.isModified("gstin")) {
     this.stateCode = stateCodeFor(this.state);
   }
-  next();
 });
 
 buyerSchema.set("optimisticConcurrency", true);
