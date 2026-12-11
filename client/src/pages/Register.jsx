@@ -4,12 +4,13 @@ import { useAuth } from "../context/AuthContext";
 import toast from "react-hot-toast";
 import { Eye, EyeOff } from "lucide-react";
 import AuthShell from "../components/AuthShell";
+import FieldInput from "../components/FieldInput";
 import { startPage } from "../lib/startPage";
 
 const FIELDS = [
   { name: "name", label: "Your name", type: "text", autoComplete: "name" },
-  { name: "mobile", label: "Mobile number", type: "tel", autoComplete: "tel-national", optional: true, note: "Optional. You can sign in with it." },
-  { name: "email", label: "Email", type: "email", autoComplete: "email", note: "Password reset links are sent here." },
+  { name: "mobile", kind: "mobile", label: "Mobile number", autoComplete: "tel-national", optional: true, note: "Optional. You can sign in with it." },
+  { name: "email", kind: "email", label: "Email", autoComplete: "email", note: "Password reset links are sent here." },
 ];
 
 const isMobile = (value) => /^(\+?91|0)?[6-9]\d{9}$/.test(value.replace(/[\s()-]/g, ""));
@@ -73,10 +74,15 @@ export default function Register() {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {FIELDS.map(({ label, note, optional, ...f }) => (
+        {FIELDS.map(({ label, note, optional, kind, ...f }) => (
           <div key={f.name}>
             <label htmlFor={f.name} className="label">{label}</label>
-            <input id={f.name} {...f} required={!optional} value={form[f.name]} onChange={handleChange} className="input h-10" />
+            {kind ? (
+              <FieldInput kind={kind} id={f.name} {...f} required={!optional} value={form[f.name]}
+                onChange={(value) => setForm((old) => ({ ...old, [f.name]: value }))} className="input h-10" />
+            ) : (
+              <input id={f.name} {...f} required={!optional} value={form[f.name]} onChange={handleChange} className="input h-10" />
+            )}
             {note && <p className="mt-1 text-xs text-slate-500">{note}</p>}
           </div>
         ))}

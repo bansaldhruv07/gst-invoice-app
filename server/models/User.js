@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { formatOf } = require("../services/fields");
 const bcrypt = require("bcryptjs");
 const { BILL_TEMPLATES, BILL_COLORS } = require("../services/billDesigns");
 
@@ -49,19 +50,19 @@ const userSchema = new mongoose.Schema(
 
     // Supplier details for business profile
     supplierName: { type: String, default: "" },
-    supplierGstin: { type: String, default: "" },
+    supplierGstin: { type: String, trim: true, uppercase: true, default: "", validate: formatOf("gstin", "supplierGstin") },
     supplierAddress: { type: String, default: "" },
     supplierCity: { type: String, default: "" },
     supplierState: { type: String, default: "" },
-    supplierPincode: { type: String, default: "" },
-    supplierPhone: { type: String, default: "" },
-    supplierPan: { type: String, default: "" },   
-    supplierEmail: { type: String, default: "" },
+    supplierPincode: { type: String, trim: true, default: "", validate: formatOf("pincode", "supplierPincode") },
+    supplierPhone: { type: String, trim: true, default: "", validate: formatOf("phone", "supplierPhone") },
+    supplierPan: { type: String, trim: true, uppercase: true, default: "", validate: formatOf("pan", "supplierPan") },
+    supplierEmail: { type: String, trim: true, default: "", validate: formatOf("email", "supplierEmail") },
     supplierBankName: { type: String, default: "" },
-    supplierBankAccount: { type: String, default: "" },
-    supplierBankIfsc: { type: String, default: "" },
+    supplierBankAccount: { type: String, trim: true, default: "", validate: formatOf("bankAccount", "supplierBankAccount") },
+    supplierBankIfsc: { type: String, trim: true, uppercase: true, default: "", validate: formatOf("ifsc", "supplierBankIfsc") },
     supplierBankBranch: { type: String, default: "" },
-    supplierStateCode: { type: String, default: "07" },
+    supplierStateCode: { type: String, trim: true, default: "07", validate: formatOf("stateCode", "supplierStateCode") },
     supplierSignatureUrl: { type: String, default: "" },
 
     // Invoice preferences

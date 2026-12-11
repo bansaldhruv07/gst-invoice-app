@@ -3,6 +3,7 @@
 import { computeTotals, taxTypeFor } from "./gst.js";
 import { stateCodeFor } from "./states.js";
 import { SELLER, BUYERS, LINES } from "./sampleBill.js";
+import { firstFieldError } from "./fields.js";
 
 export const MAX_LINES = 20;
 
@@ -16,6 +17,15 @@ export const blankForm = (date) => ({
   billOfSupply: false,
   inclusive: false,
   logo: "",
+  signature: "",
+  discountType: "amount",
+  discountValue: "",
+  dueDate: "",
+  placeOfSupply: "",
+  vehicleNumber: "",
+  ewayBillNumber: "",
+  terms: "",
+  copies: ["recipient"],
   lines: [emptyLine()],
 });
 
@@ -26,6 +36,7 @@ export const sampleForm = (date) => ({
     phone: SELLER.phone, bankName: SELLER.bankName, bankAccount: SELLER.bankAccount, bankIfsc: SELLER.bankIfsc,
   },
   buyer: { name: BUYERS[0].name, gstin: BUYERS[0].gstin, state: BUYERS[0].state, address: BUYERS[0].address },
+  terms: "1. Goods once sold will not be taken back.\n2. Payment is due within 15 days of the bill date.",
   lines: LINES.map((line) => ({ ...line })),
 });
 
@@ -38,6 +49,15 @@ export function missingFrom(form) {
   if (!form.buyer.name.trim()) return "Enter the buyer's name";
   const lines = usable(form.lines);
   if (!lines.length) return "Add at least one product";
+  const wrong = firstFieldError([
+    ["gstin", form.seller.gstin, "Your GSTIN"], ["phone", form.seller.phone, "Your phone"],
+    ["bankAccount", form.seller.bankAccount, "Account number"], ["ifsc", form.seller.bankIfsc, "IFSC code"],
+    ["gstin", form.buyer.gstin, "Buyer's GSTIN"], ["vehicle", form.vehicleNumber, "Vehicle number"],
+    ["ewayBill", form.ewayBillNumber, "E-way bill number"],
+    ...form.lines.map((l, i) => ["hsn", l.hsn, `Product ${i + 1} HSN/SAC`]),
+  ]);
+  if (wrong) return wrong;
+  if (form.discountType === "percent" && Number(form.discountValue) > 100) return "A discount cannot be more than 100%";
   if (lines.some((l) => !l.name.trim() || !(Number(l.quantity) > 0) || !(Number(l.rate) > 0))) {
     return "Each product needs a name, a quantity and a rate";
   }
@@ -55,8 +75,8 @@ export function buildGuestBill(form) {
     taxType,
     taxMode: form.inclusive ? "inclusive" : "exclusive",
     billOfSupply: form.billOfSupply,
-    discountType: "amount",
-    discountValue: 0,
+    discountType: form.discountType === "percent" ? "percent" : "amount",
+    discountValue: form.discountValue,
   });
   const half = taxType === "igst" ? 0 : 0.5;
   return {
@@ -75,6 +95,11 @@ export function buildGuestBill(form) {
       taxType,
       taxMode: form.inclusive ? "inclusive" : "exclusive",
       buyer,
+      dueDate: form.dueDate ? `${form.dueDate}T00:00:00` : undefined,
+      placeOfSupply: form.placeOfSupply.trim(),
+      vehicleNumber: form.vehicleNumber.trim(),
+      ewayBillNumber: form.ewayBillNumber.trim(),
+      terms: form.terms.trim(),
       showBankDetails: Boolean(seller.bankAccount),
       bankDetailsOverride: {
         bankHolderName: seller.bankAccount ? seller.name : "",
@@ -82,7 +107,7 @@ export function buildGuestBill(form) {
         bankAccount: seller.bankAccount,
         bankIfsc: seller.bankIfsc,
       },
-      printCopies: ["recipient"],
+      printCopies: form.copies?.length ? form.copies : ["recipient"],
     },
   };
 }
@@ -90,7 +115,7 @@ export function buildGuestBill(form) {
 const CREDIT = "Made with GST Invoice";
 
 // Prints the bill in the chosen design, with one line saying where it was made
-export async function makeGuestPdf(form, design, logo) {
+export async function makeGuestPdf(form, design, logo, signature) {
   const [{ default: jsPDF }, { registerFonts, invoiceFileName }, { renderBill }, { loadFonts }] = await Promise.all([
     import("jspdf"),
     import("./invoiceLayout.js"),
@@ -100,7 +125,7 @@ export async function makeGuestPdf(form, design, logo) {
   const { supplier, invoice } = buildGuestBill(form);
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
   registerFonts(doc, await loadFonts());
-  renderBill(doc, { ...design, invoice, supplier, logo });
+  renderBill(doc, { ...design, invoice, supplier, logo, signature });
   for (let page = 1; page <= doc.getNumberOfPages(); page += 1) {
     doc.setPage(page);
     doc.setFont("DejaVuSans", "normal");

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { Copy, ExternalLink } from "lucide-react";
+import FieldInput from "../FieldInput";
 import api from "../../api/axios";
 import Sheet from "../mobile/Sheet";
 import { Cells, Cell } from "../mobile/Rows";
@@ -91,7 +92,11 @@ export default function ComplianceSheet({ kind, invoice, business, onClose, onSa
       <Cells className="border-t">
         {fields.map(([key, label, type]) => (
           <Cell key={key} label={label} wide>
-            <input type={type} className="cell-input" value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} />
+            {key === "ewayBillNumber" ? (
+              <FieldInput kind="ewayBill" className="cell-input" value={form[key]} onChange={(v) => setForm((f) => ({ ...f, [key]: v }))} />
+            ) : (
+              <input type={type} className="cell-input" value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} />
+            )}
           </Cell>
         ))}
       </Cells>

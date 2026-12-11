@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { formatOf } = require("../services/fields");
 const UNITS = require("../services/units");
 const { GST_RATES } = require("../services/gst");
 const { istDate } = require("../services/common");
@@ -22,6 +23,7 @@ const itemSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: "",
+      validate: formatOf("hsn", "hsn"),
     },
     // Unit of measurement: pcs, kg, ltr, mtr, box, hrs, etc.
     unit: {

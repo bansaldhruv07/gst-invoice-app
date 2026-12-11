@@ -1,3 +1,4 @@
+import FieldInput from "../components/FieldInput";
 import { UNITS, GST_RATES } from "../lib/units";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
@@ -113,11 +114,11 @@ function QuickAddSellerModal({ onClose, onSave }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1.5">GSTIN</label>
-              <input type="text" value={gstin} onChange={(e) => setGstin(e.target.value)} placeholder="e.g. 07AAAAA0000A1Z1" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono" />
+              <FieldInput kind="gstin" value={gstin} onChange={setGstin} placeholder="e.g. 07AAAAA0000A1Z1" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1.5">Mobile / Phone</label>
-              <input type="text" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="e.g. 9876543210" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <FieldInput kind="contactMobile" value={mobile} onChange={setMobile} placeholder="e.g. 9876543210" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
 
@@ -145,7 +146,7 @@ function QuickAddSellerModal({ onClose, onSave }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1.5">Pincode</label>
-              <input type="text" value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="e.g. 110001" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <FieldInput kind="pincode" value={pincode} onChange={setPincode} placeholder="e.g. 110001" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1.5">Email</label>
@@ -247,7 +248,7 @@ function QuickAddItemModal({ onClose, onSave }) {
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1.5">HSN Code</label>
-              <input type="text" value={hsn} onChange={(e) => setHsn(e.target.value)} placeholder="e.g. 7214" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono" />
+              <FieldInput kind="hsn" value={hsn} onChange={setHsn} placeholder="e.g. 7214" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono" />
             </div>
           </div>
 

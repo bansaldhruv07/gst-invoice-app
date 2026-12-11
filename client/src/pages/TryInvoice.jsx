@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ArrowRight, Download, Send, Plus, Trash2, Upload, ShieldCheck, Eraser } from "lucide-react";
 import { Logo } from "../components/Logo";
+import FieldInput from "../components/FieldInput";
 import PdfPreview from "../components/invoice/PdfPreview";
 import BillDesignPicker from "../components/BillDesignPicker";
 import { Section, Cells, Cell } from "../components/mobile/Rows";
@@ -41,14 +42,14 @@ function PartyFields({ party, onChange, seller }) {
   return (
     <Cells>
       <Cell label={seller ? "Business name" : "Buyer name"} wide><input maxLength={90} {...bind("name")} /></Cell>
-      <Cell label="GSTIN (optional)"><input maxLength={15} value={party.gstin} onChange={(e) => gstin(e.target.value)} className="cell-input" /></Cell>
+      <Cell label="GSTIN (optional)"><FieldInput kind="gstin" value={party.gstin} onChange={gstin} className="cell-input" /></Cell>
       <Cell label="State">
         <select {...bind("state")}>
           {STATE_OPTIONS.map((s) => <option key={s.code} value={s.name}>{s.name}</option>)}
         </select>
       </Cell>
       <Cell label="Address" wide={!seller}><input maxLength={200} {...bind("address")} /></Cell>
-      {seller && <Cell label="Phone"><input type="tel" maxLength={20} {...bind("phone")} /></Cell>}
+      {seller && <Cell label="Phone"><FieldInput kind="phone" value={party.phone} onChange={(v) => onChange({ phone: v })} className="cell-input" /></Cell>}
     </Cells>
   );
 }
@@ -59,6 +60,7 @@ export default function TryInvoice() {
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const logo = useLogo(form.logo);
+  const signature = useLogo(form.signature);
   const { invoice } = buildGuestBill(form);
   const shareable = canSharePdf();
 
@@ -79,7 +81,7 @@ export default function TryInvoice() {
   useEffect(() => {
     let current = true;
     const timer = setTimeout(() => {
-      makeGuestPdf(form, design, logo)
+      makeGuestPdf(form, design, logo, signature)
         .then(({ doc }) => current && setPreview(doc.output("blob")))
         .catch((err) => {
           console.error("Preview:", err);
@@ -90,14 +92,14 @@ export default function TryInvoice() {
       current = false;
       clearTimeout(timer);
     };
-  }, [form, design, logo]);
+  }, [form, design, logo, signature]);
 
   const withBill = (work) => async () => {
     const missing = missingFrom(form);
     if (missing) return toast.error(missing);
     setBusy(true);
     try {
-      await work(await makeGuestPdf(form, design, logo));
+      await work(await makeGuestPdf(form, design, logo, signature));
     } catch (err) {
       if (err.name !== "AbortError") {
         console.error(err);
@@ -114,12 +116,12 @@ export default function TryInvoice() {
     toast("The PDF was downloaded. Attach it where you want to send it.");
   });
 
-  const pickLogo = async (e) => {
+  const pickImage = (key) => async (e) => {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
     try {
-      set({ logo: await readImage(file) });
+      set({ [key]: await readImage(file) });
     } catch (err) {
       toast.error(err.message);
     }
@@ -171,7 +173,7 @@ export default function TryInvoice() {
                 {form.logo && <img src={form.logo} alt="Your logo" className="h-10 max-w-[6rem] object-contain" />}
                 <label className="btn-secondary btn-sm cursor-pointer focus-within:ring-2 focus-within:ring-brand-500">
                   <Upload className="w-3.5 h-3.5" /> {form.logo ? "Replace logo" : "Add your logo"}
-                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} className="sr-only" />
+                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickImage("logo")} className="sr-only" />
                 </label>
                 {form.logo && <button type="button" onClick={() => set({ logo: "" })} className="btn btn-sm text-red-700 hover:bg-red-50">Remove</button>}
               </div>
@@ -180,8 +182,13 @@ export default function TryInvoice() {
                 <Cells className="border-t">
                   {[["bankName", "Bank name"], ["bankAccount", "Account number"], ["bankIfsc", "IFSC code"]].map(([key, label]) => (
                     <Cell key={key} label={label} wide={key === "bankName"}>
-                      <input maxLength={40} className="cell-input" value={form.seller[key]}
-                        onChange={(e) => setParty("seller")({ [key]: key === "bankIfsc" ? e.target.value.toUpperCase() : e.target.value })} />
+                      {key === "bankAccount" || key === "bankIfsc" ? (
+                        <FieldInput kind={key === "bankIfsc" ? "ifsc" : "bankAccount"} className="cell-input" value={form.seller[key]}
+                          onChange={(v) => setParty("seller")({ [key]: v })} />
+                      ) : (
+                        <input maxLength={40} className="cell-input" value={form.seller[key]}
+                          onChange={(e) => setParty("seller")({ [key]: e.target.value })} />
+                      )}
                     </Cell>
                   ))}
                 </Cells>
@@ -211,6 +218,48 @@ export default function TryInvoice() {
               </Cells>
             </Section>
 
+            <Section title="More bill details">
+              <Cells>
+                <Cell label="Due date"><input type="date" min={form.date} className="cell-input" value={form.dueDate} onChange={(e) => set({ dueDate: e.target.value })} /></Cell>
+                <Cell label="Place of supply">
+                  <select className="cell-input" value={form.placeOfSupply} onChange={(e) => set({ placeOfSupply: e.target.value })}>
+                    <option value="">Same as buyer</option>
+                    {STATE_OPTIONS.map((s) => <option key={s.code} value={s.name}>{s.name}</option>)}
+                  </select>
+                </Cell>
+                <Cell label="Discount">
+                  <div className="flex gap-2">
+                    <input type="number" inputMode="decimal" min="0" step="any" className="cell-input" value={form.discountValue}
+                      onChange={(e) => set({ discountValue: e.target.value })} />
+                    <select aria-label="Discount type" className="cell-input !w-20" value={form.discountType} onChange={(e) => set({ discountType: e.target.value })}>
+                      <option value="amount">₹</option>
+                      <option value="percent">%</option>
+                    </select>
+                  </div>
+                </Cell>
+                <Cell label="Copies to print">
+                  <select className="cell-input" value={form.copies.join()} onChange={(e) => set({ copies: e.target.value.split(",") })}>
+                    <option value="recipient">Original only</option>
+                    <option value="recipient,transporter">Original and duplicate</option>
+                    <option value="recipient,transporter,supplier">Original, duplicate and triplicate</option>
+                  </select>
+                </Cell>
+                <Cell label="Vehicle number"><FieldInput kind="vehicle" className="cell-input" value={form.vehicleNumber} onChange={(v) => set({ vehicleNumber: v })} /></Cell>
+                <Cell label="E-way bill number"><FieldInput kind="ewayBill" className="cell-input" value={form.ewayBillNumber} onChange={(v) => set({ ewayBillNumber: v })} /></Cell>
+                <Cell label="Terms and conditions" wide>
+                  <textarea rows={3} maxLength={400} className="cell-input" placeholder="Printed at the bottom of the bill" value={form.terms} onChange={(e) => set({ terms: e.target.value })} />
+                </Cell>
+              </Cells>
+              <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-t border-slate-200">
+                {form.signature && <img src={form.signature} alt="Your signature" className="h-10 max-w-[8rem] object-contain" />}
+                <label className="btn-secondary btn-sm cursor-pointer focus-within:ring-2 focus-within:ring-brand-500">
+                  <Upload className="w-3.5 h-3.5" /> {form.signature ? "Replace signature" : "Add your signature"}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickImage("signature")} className="sr-only" />
+                </label>
+                {form.signature && <button type="button" onClick={() => set({ signature: "" })} className="btn btn-sm text-red-700 hover:bg-red-50">Remove</button>}
+              </div>
+            </Section>
+
             <Section title="Products">
               {form.lines.map((line, i) => {
                 const bind = (key) => ({
@@ -235,7 +284,7 @@ export default function TryInvoice() {
                           {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
                         </select>
                       </Cell>
-                      <Cell label="HSN/SAC (optional)" wide={form.lines.length === 1}><input maxLength={8} inputMode="numeric" {...bind("hsn")} /></Cell>
+                      <Cell label="HSN/SAC (optional)" wide={form.lines.length === 1}><FieldInput kind="hsn" className="cell-input" value={line.hsn} onChange={(v) => setLine(i, { hsn: v })} /></Cell>
                       {form.lines.length > 1 && (
                         <div className="flex items-center justify-end bg-white px-3">
                           <button type="button" onClick={() => set({ lines: form.lines.filter((_, n) => n !== i) })}

@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Download, Upload, FileSpreadsheet } from "lucide-react";
 import api from "../api/axios";
+import FieldInput from "./FieldInput";
 import { downloadCsv, parseCsv } from "../lib/csv";
 import { todayISO } from "../lib/period";
 import { useAuth, useCan } from "../context/AuthContext";
@@ -177,8 +178,7 @@ function Mobile() {
     <form onSubmit={submit} className="grid sm:grid-cols-3 gap-4">
       <label>
         <span className="label">Mobile number</span>
-        <input type="tel" inputMode="tel" autoComplete="tel-national" maxLength={15} placeholder="98765 43210"
-          value={mobile} onChange={(e) => setMobile(e.target.value)} className="input" />
+        <FieldInput kind="mobile" autoComplete="tel-national" value={mobile} onChange={setMobile} />
       </label>
       <label>
         <span className="label">Your password</span>

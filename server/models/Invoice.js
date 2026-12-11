@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { formatOf } = require("../services/fields");
 
 // ─── Sub-schema: each line item on the invoice ────────────────────────────────
 const invoiceItemSchema = new mongoose.Schema({
@@ -155,13 +156,13 @@ const invoiceSchema = new mongoose.Schema(
 
     // ── Transportation Details ────────────────────────────────────────────────
     transportMode:   { type: String, default: "none" },
-    vehicleNumber:   { type: String, default: "" },
+    vehicleNumber:   { type: String, trim: true, uppercase: true, default: "", validate: formatOf("vehicle", "vehicleNumber") },
     lrNumber:        { type: String, default: "" },
     lrDate:          { type: Date, default: null },
     dateOfSupply:    { type: Date, default: null },
     placeOfSupply:   { type: String, default: "" },
     transporterName: { type: String, default: "" },
-    transporterId:   { type: String, default: "" },
+    transporterId:   { type: String, trim: true, uppercase: true, default: "", validate: formatOf("transporterId", "transporterId") },
 
     // ── Custom Optional Fields ────────────────────────────────────────────────
     optionalField1:  { type: String, default: "" },
@@ -185,16 +186,16 @@ const invoiceSchema = new mongoose.Schema(
     consigneeMode: { type: String, enum: ["same", "none", "other"], default: "same" },
     consignee: {
       name:      { type: String, default: "" },
-      gstin:     { type: String, default: "" },
+      gstin:     { type: String, trim: true, uppercase: true, default: "", validate: formatOf("gstin", "consignee.gstin") },
       address:   { type: String, default: "" },
       city:      { type: String, default: "" },
       state:     { type: String, default: "" },
-      pincode:   { type: String, default: "" },
+      pincode:   { type: String, trim: true, default: "", validate: formatOf("pincode", "consignee.pincode") },
       stateCode: { type: String, default: "" },
     },
 
     // ── Numbers received from the government portals ─────────────────────────
-    ewayBillNumber: { type: String, default: "" },
+    ewayBillNumber: { type: String, trim: true, default: "", validate: formatOf("ewayBill", "ewayBillNumber") },
     ewayBillDate:   { type: Date, default: null },
     irn:            { type: String, default: "" }, // e-invoice reference number
     ackNumber:      { type: String, default: "" },
