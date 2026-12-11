@@ -11,6 +11,7 @@ const { abilities } = require("../services/permissions");
 const { route, BadRequest } = require("../services/common");
 const { EMAIL, normaliseEmail, loginFilter, checkNewPassword, readMobile } = require("../services/identity");
 const { BILL_TEMPLATES, BILL_COLORS } = require("../services/billDesigns");
+const { mainWebsite } = require("../services/origins");
 
 const RESET_MINUTES = 30;
 const WRONG_SIGN_IN = "Invalid email, mobile number or password";
@@ -110,7 +111,7 @@ router.post("/forgot-password", security.forgotLimit, route(async (req, res) => 
       { _id: user._id },
       { resetTokenHash: hashToken(token), resetTokenExpires: new Date(Date.now() + RESET_MINUTES * 60000) },
     );
-    const link = `${process.env.CLIENT_URL.replace(/\/+$/, "")}/reset-password?token=${token}`;
+    const link = `${mainWebsite(process.env.CLIENT_URL)}/reset-password?token=${token}`;
     // Not awaited, so the reply takes the same time whether or not the account exists
     sendMail({
       to: user.email,
