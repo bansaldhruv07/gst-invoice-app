@@ -1,9 +1,9 @@
 {
-  "name": "GST Invoice",
-  "short_name": "GST Invoice",
+  "name": "MunimBook",
+  "short_name": "MunimBook",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6f8fd",
-  "theme_color": "#2856f0",
+  "theme_color": "#1C2763",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

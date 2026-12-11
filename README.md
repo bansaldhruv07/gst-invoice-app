@@ -1,4 +1,4 @@
-# 📊 GST Invoice App (Full-Stack MERN Application)
+# MunimBook (Full-Stack MERN Application)
 
 A modern, robust, and feature-rich Goods and Services Tax (GST) Invoice Management System. Built using the **MERN** stack (MongoDB, Express, React, Node.js), this application enables businesses to seamlessly generate GST-compliant invoices, track purchases, manage clients (buyers) and inventory (items), mark worker attendance, monitor sales and expenses on a dashboard, and subscribe to paid plans using **Razorpay**.
 

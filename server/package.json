@@ -1,7 +1,7 @@
 {
-  "name": "gst-invoice-server",
+  "name": "munimbook-server",
   "version": "1.0.0",
-  "description": "GST Invoice App Backend",
+  "description": "MunimBook backend",
   "main": "index.js",
   "engines": { "node": ">=20.19.0" },
   "scripts": {

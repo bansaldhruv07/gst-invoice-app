@@ -11,7 +11,7 @@ import DesignGallery from "../components/showcase/DesignGallery";
 import ProductTour from "../components/showcase/ProductTour";
 import PlanCards, { PeriodSwitch } from "../components/PlanCards";
 import { INCLUDED } from "../lib/pricing";
-import { Logo } from "../components/Logo";
+import { Logo, Wordmark } from "../components/Logo";
 import { useReveal } from "../hooks/motion";
 
 const LINKS = [
@@ -74,7 +74,7 @@ function Nav() {
       <div className="max-w-6xl mx-auto flex items-center gap-4 h-[72px] px-5">
         <a href="#top" className="flex items-center gap-2.5">
           <Logo className="w-9 h-9" />
-          <span className="text-xl font-bold text-slate-900">GST Invoice</span>
+          <Wordmark className="text-xl" />
         </a>
         <nav className="hidden lg:flex mx-auto gap-8">
           {LINKS.map(([href, label]) => (
@@ -301,14 +301,14 @@ export default function Landing() {
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-slate-500">
-          <span className="flex items-center gap-2 font-bold text-slate-800"><Logo className="w-7 h-7" /> GST Invoice</span>
+          <span className="flex items-center gap-2 font-bold text-slate-800"><Logo className="w-7 h-7" /> <Wordmark className="text-base" /></span>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
             <a href="#features" className="hover:text-brand-700">Features</a>
             <a href="#pricing" className="hover:text-brand-700">Pricing</a>
             <Link to="/try" className="hover:text-brand-700">Free bill maker</Link>
             <Link to="/login" className="text-brand-700">Log in</Link>
           </nav>
-          <span className="w-full">© {new Date().getFullYear()} GST Invoice. GST figures in reports are working estimates, not a filed return.</span>
+          <span className="w-full">© {new Date().getFullYear()} MunimBook. GST figures in reports are working estimates, not a filed return.</span>
         </div>
       </footer>
     </div>

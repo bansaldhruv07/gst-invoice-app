@@ -1,20 +1,24 @@
-import { useId } from "react";
-
+// The MunimBook mark: a bookmarked M on navy
 export function Logo({ className = "w-8 h-8" }) {
-  // Each copy needs its own id: a gradient inside a hidden copy does not paint
-  const gradient = useId();
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <defs>
-        <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#5b86ff" />
-          <stop offset="1" stopColor="#1d43d3" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill={`url(#${gradient})`} />
-      <path d="M9.5 9h13M9.5 14h13M9.5 9H14c4 0 6 2.2 6 5s-2 5-6 5h-4l8 6.500" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="25" cy="24" r="2.600" fill="#ffbe3d" />
+    <svg viewBox="0 0 96 96" className={className} aria-hidden="true">
+      <rect width="96" height="96" rx="24" fill="#1C2763" />
+      <g transform="translate(0 -3)">
+        <path d="M42 53H54V84L48 77L42 84Z" fill="#F4A62A" />
+        <path d="M25 72V26L48 52L71 26V72" fill="none" stroke="#FFF6E3" strokeWidth="9.5" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
     </svg>
+  );
+}
+
+// The name: "Munim" in navy, "Book" in amber. `light` is for dark backgrounds.
+export const BRAND = "MunimBook";
+export function Wordmark({ className = "text-lg", light = false }) {
+  return (
+    <span className={`font-bold tracking-tight ${className}`}>
+      <span className={light ? "text-[#FFF6E3]" : "text-[#1C2763]"}>Munim</span>
+      <span className={light ? "text-[#F4A62A]" : "text-[#B8560B]"}>Book</span>
+    </span>
   );
 }
 
