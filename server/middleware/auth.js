@@ -3,6 +3,7 @@ const User = require("../models/User");
 const { allows } = require("../services/permissions");
 const activity = require("../services/activity");
 const { getUserPlan } = require("./checkPlan");
+const { teamSeats } = require("../services/teamSeats");
 const { accounts, bump } = require("../services/caches");
 
 const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -57,7 +58,7 @@ const protect = async (req, res, next) => {
       user = await loadAccount(actor.owner);
       if (!user) return refuse(res, 401, "Not authorized — the business account no longer exists");
       const { plan } = await getUserPlan(user._id);
-      if (!plan?.features?.multiUser) {
+      if (!teamSeats(plan).roles.includes(actor.role)) {
         return refuse(res, 403, "Team logins are paused. Ask the owner to renew the plan.");
       }
     }

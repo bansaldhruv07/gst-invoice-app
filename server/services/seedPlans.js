@@ -4,7 +4,7 @@
 // updated once. Changes made directly in the database are kept until then.
 const Plan = require("../models/Plan");
 
-const VERSION = 3;
+const VERSION = 4;
 
 // Features every plan has
 const COMMON = {
@@ -13,6 +13,7 @@ const COMMON = {
   customLogo: true,
   emailInvoice: true,
   multiUser: false,
+  accountantLogin: false,
   prioritySupport: false,
 };
 
@@ -22,16 +23,20 @@ const COMMON = {
 const PLANS = [
   {
     name: "free", displayName: "Free", price: 0, listPrice: 0, yearlyPrice: 0,
-    limits: { invoicesPerMonth: 20, buyers: 10, items: 10, workers: 0 }, features: COMMON, isActive: true,
+    // The free plan allows 10 invoices in all, not 10 each month
+    limits: { invoicesPerMonth: 10, invoicesTotal: true, buyers: 10, items: 10, workers: 0 }, features: COMMON, isActive: true,
   },
   {
-    name: "starter", displayName: "Starter", price: 499, listPrice: 699, yearlyPrice: 4999,
-    limits: { invoicesPerMonth: 100, buyers: 50, items: 50, workers: 2 }, features: COMMON, isActive: true,
+    // Everything for billing, without attendance, and one login for the accountant
+    name: "starter", displayName: "Starter", price: 399, listPrice: 599, yearlyPrice: 3999,
+    limits: { invoicesPerMonth: -1, buyers: -1, items: -1, workers: 0 },
+    features: { ...COMMON, accountantLogin: true }, isActive: true,
   },
   {
-    name: "growth", displayName: "Growth", price: 799, listPrice: 1299, yearlyPrice: 7999,
+    // Shown as "Pro". Everything, including staff logins and attendance.
+    name: "growth", displayName: "Pro", price: 499, listPrice: 799, yearlyPrice: 4999,
     limits: { invoicesPerMonth: -1, buyers: -1, items: -1, workers: -1 },
-    features: { ...COMMON, multiUser: true }, isActive: true,
+    features: { ...COMMON, multiUser: true, accountantLogin: true }, isActive: true,
   },
 ];
 
@@ -50,6 +55,7 @@ async function seedPlans() {
       if (stored.price !== plan.price && stored.razorpayPlanId) {
         console.warn(`⚠️  ${plan.name}: price changed, so Razorpay plan ${stored.razorpayPlanId} is no longer used`);
         stored.razorpayPlanId = "";
+        stored.razorpayPlanAmount = 0;
       }
       stored.set({ ...plan, version: VERSION });
       await stored.save();

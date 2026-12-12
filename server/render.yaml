@@ -20,6 +20,9 @@ services:
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
+      # Test accounts given a plan without paying: email:plan pairs, comma separated
+      - key: COMPED_ACCOUNTS
+        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: RESEND_API_KEY

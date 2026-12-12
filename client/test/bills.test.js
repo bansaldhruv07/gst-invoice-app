@@ -8,7 +8,7 @@ import { renderBill } from "../src/lib/renderBill.js";
 import { TEMPLATES, COLORS } from "../src/lib/billDesigns.js";
 import { SELLER, sampleInvoice } from "../src/lib/sampleBill.js";
 import { blankForm, sampleForm, buildGuestBill, missingFrom } from "../src/lib/guestBill.js";
-import { priceOf } from "../src/lib/pricing.js";
+import { priceOf, perDay, planPoints } from "../src/lib/pricing.js";
 
 const font = (file) => fs.readFileSync(new URL(`../src/assets/fonts/${file}`, import.meta.url)).toString("base64");
 const fonts = { regular: font("DejaVuSans.ttf"), bold: font("DejaVuSans-Bold.ttf") };
@@ -106,4 +106,21 @@ test("discounts shown on plans are never overstated", () => {
   assert.deepEqual(priceOf(plan, "monthly"), { amount: 499, before: 699, saving: 200, percent: 28, perMonth: 499 });
   assert.deepEqual(priceOf(plan, "yearly"), { amount: 4999, before: 5988, saving: 989, percent: 16, perMonth: 417 });
   assert.equal(priceOf({ price: 0, listPrice: 0, yearlyPrice: 0 }, "yearly").percent, 0);
+});
+
+test("plan cards show what each plan includes, and the price per day", () => {
+  const free = { name: "free", price: 0, listPrice: 0, yearlyPrice: 0, limits: { invoicesPerMonth: 10, invoicesTotal: true, buyers: 10, items: 10, workers: 0 }, features: {} };
+  const starter = { name: "starter", price: 399, listPrice: 599, yearlyPrice: 3999, limits: { invoicesPerMonth: -1, buyers: -1, items: -1, workers: 0 }, features: { accountantLogin: true } };
+  const pro = { name: "growth", price: 499, listPrice: 799, yearlyPrice: 4999, limits: { invoicesPerMonth: -1, buyers: -1, items: -1, workers: -1 }, features: { multiUser: true, accountantLogin: true } };
+  assert.deepEqual(planPoints(free).map(([t, ok]) => [t, Boolean(ok)]), [
+    ["10 invoices in all", true], ["10 buyers", true], ["10 products", true], ["1 login for your accountant", false], ["Attendance and wages", false],
+  ]);
+  assert.deepEqual(planPoints(starter).map(([t, ok]) => [t, Boolean(ok)]), [
+    ["Unlimited invoices", true], ["Unlimited buyers", true], ["Unlimited products", true], ["1 login for your accountant", true], ["Attendance and wages", false],
+  ]);
+  const proPoints = planPoints(pro).map(([t]) => t);
+  assert.deepEqual(proPoints, ["Everything in Starter, plus:", "Staff and accountant logins (up to 10)", "Attendance, wages and overtime", "Activity log: who did what"]);
+  // 499 a month is 17 rupees a day, rounded up; a year of 4999 is 14 a day
+  assert.deepEqual([perDay(pro, "monthly"), perDay(pro, "yearly"), perDay(starter, "monthly")], [17, 14, 14]);
+  assert.deepEqual(priceOf(pro, "yearly"), { amount: 4999, before: 5988, saving: 989, percent: 16, perMonth: 417 });
 });

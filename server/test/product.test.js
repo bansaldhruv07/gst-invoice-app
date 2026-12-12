@@ -127,14 +127,17 @@ test("only the offered bill designs and picture addresses are saved", async () =
 test("three plans are on sale, with yearly prices", async () => {
   const { plans } = (await app.call("GET", "/subscriptions/plans")).data;
   assert.deepEqual(
-    plans.map((p) => [p.name, p.price, p.listPrice, p.yearlyPrice, Object.values(p.limits)]),
+    plans.map((p) => [p.name, p.price, p.listPrice, p.yearlyPrice, [p.limits.invoicesPerMonth, p.limits.buyers, p.limits.items, p.limits.workers]]),
     [
-      ["free", 0, 0, 0, [20, 10, 10, 0]],
-      ["starter", 499, 699, 4999, [100, 50, 50, 2]],
-      ["growth", 799, 1299, 7999, [-1, -1, -1, -1]],
+      ["free", 0, 0, 0, [10, 10, 10, 0]],
+      ["starter", 399, 599, 3999, [-1, -1, -1, 0]],
+      ["growth", 499, 799, 4999, [-1, -1, -1, -1]],
     ],
   );
+  assert.deepEqual(plans.map((p) => p.limits.invoicesTotal), [true, false, false], "only the free plan counts all invoices");
+  assert.deepEqual(plans.map((p) => p.displayName), ["Free", "Starter", "Pro"]);
   assert.deepEqual(plans.map((p) => p.features.multiUser), [false, false, true]);
+  assert.deepEqual(plans.map((p) => p.features.accountantLogin), [false, true, true]);
 });
 
 test("stored plans are updated once, and the old plan is no longer sold", async () => {
@@ -145,7 +148,7 @@ test("stored plans are updated once, and the old plan is no longer sold", async 
   await Plan.create({ name: "pro", displayName: "Pro", price: 1999, isActive: true });
   await seedPlans();
   const starter = await Plan.findOne({ name: "starter" });
-  assert.deepEqual([starter.price, starter.razorpayPlanId], [499, ""], "it would still charge the old price");
+  assert.deepEqual([starter.price, starter.razorpayPlanId], [399, ""], "it would still charge the old price");
   assert.equal((await Plan.findOne({ name: "growth" })).razorpayPlanId, "plan_same_price");
   assert.equal((await Plan.findOne({ name: "pro" })).isActive, false);
   assert.equal((await Plan.findOne({ name: "pro" })).limits.workers, -1, "those who bought it keep every worker");
@@ -154,7 +157,7 @@ test("stored plans are updated once, and the old plan is no longer sold", async 
   await Plan.updateOne({ name: "starter" }, { price: 450, razorpayPlanId: "" });
   await seedPlans();
   assert.equal((await Plan.findOne({ name: "starter" })).price, 450);
-  await Plan.updateOne({ name: "starter" }, { price: 499 });
+  await Plan.updateOne({ name: "starter" }, { price: 399 });
 });
 
 test("a year and a month are charged and counted correctly", async () => {
@@ -180,7 +183,7 @@ test("a year and a month are charged and counted correctly", async () => {
   const monthsAhead = (date) => Math.round((new Date(date) - Date.now()) / (30.44 * 86400000));
 
   const year = await buy("yearly");
-  assert.equal(year.order.amount, 499900);
+  assert.equal(year.order.amount, 399900);
   assert.equal(year.res.data.subscription.billingPeriod, "yearly");
   assert.equal(monthsAhead(year.res.data.subscription.currentPeriodEnd), 12);
 
@@ -190,7 +193,7 @@ test("a year and a month are charged and counted correctly", async () => {
 
   // Paying again for the same plan adds to the time left
   const month = await buy("monthly");
-  assert.equal(month.order.amount, 49900);
+  assert.equal(month.order.amount, 39900);
   assert.equal(monthsAhead(month.res.data.subscription.currentPeriodEnd), 13);
 
   // A monthly amount does not buy a year

@@ -8,7 +8,7 @@ const { getUserPlan } = require("../middleware/checkPlan");
 const { route, BadRequest } = require("../services/common");
 const { EMAIL, checkNewPassword, readMobile } = require("../services/identity");
 
-const MAX_MEMBERS = 10;
+const { teamSeats } = require("../services/teamSeats");
 const TEAM_ROLES = ["staff", "accountant"];
 
 const publicMember = (m) => ({
@@ -36,17 +36,20 @@ team.get("/", route(async (req, res) => {
     User.find({ owner: req.user._id }).sort({ createdAt: 1 }),
     getUserPlan(req.user._id),
   ]);
+  const seats = teamSeats(plan);
   res.json({
     success: true,
-    allowed: Boolean(plan?.features?.multiUser),
-    limit: MAX_MEMBERS,
+    allowed: seats.allowed,
+    limit: seats.max,
+    roles: seats.roles,
     members: members.map(publicMember),
   });
 }));
 
 team.post("/", route(async (req, res) => {
   const { plan } = await getUserPlan(req.user._id);
-  if (!plan?.features?.multiUser) {
+  const seats = teamSeats(plan);
+  if (!seats.allowed) {
     return res.status(403).json({
       success: false, upgrade: true,
       message: `Team logins are not part of the ${plan?.displayName || "current"} plan.`,
@@ -58,11 +61,16 @@ team.post("/", route(async (req, res) => {
     throw new BadRequest("Enter a valid email address");
   }
   if (!TEAM_ROLES.includes(role)) throw new BadRequest("Choose billing staff or accountant");
+  if (!seats.roles.includes(role)) {
+    throw new BadRequest(`The ${plan.displayName} plan has one login, for your accountant. Staff logins come with Pro.`);
+  }
   const mobile = readMobile(req.body.mobile);
   checkNewPassword(password, { email, mobile });
   await checkMobileFree(mobile, null);
-  if ((await User.countDocuments({ owner: req.user._id })) >= MAX_MEMBERS) {
-    throw new BadRequest(`You can have up to ${MAX_MEMBERS} team logins`);
+  if ((await User.countDocuments({ owner: req.user._id })) >= seats.max) {
+    throw new BadRequest(seats.max === 1
+      ? `The ${plan.displayName} plan has one login. Pro allows up to 10.`
+      : `You can have up to ${seats.max} team logins`);
   }
   if (await User.exists({ email: email.trim().toLowerCase() })) {
     throw new BadRequest("That email already has an account");
@@ -79,6 +87,9 @@ team.put("/:id", route(async (req, res) => {
   if (name !== undefined) member.name = String(name).trim();
   if (role !== undefined) {
     if (!TEAM_ROLES.includes(role)) throw new BadRequest("Choose billing staff or accountant");
+    if (role !== member.role && !teamSeats((await getUserPlan(req.user._id)).plan).roles.includes(role)) {
+      throw new BadRequest("Staff logins come with the Pro plan");
+    }
     member.role = role;
   }
   if (disabled !== undefined) member.disabled = Boolean(disabled);

@@ -15,6 +15,32 @@ export function priceOf(plan, period) {
   };
 }
 
+// What a day of the plan costs, for the price shown. Rounded up, never down.
+export function perDay(plan, period) {
+  const { amount } = priceOf(plan, period);
+  return Math.ceil(amount / (period === "yearly" && plan.yearlyPrice > 0 ? 365 : 30));
+}
+
+// What a plan includes, from its own limits: [text, included]. Things a lower plan
+// lacks are listed too, so the step up is visible.
+export function planPoints(plan) {
+  const l = plan.limits || {};
+  const f = plan.features || {};
+  const count = (n, noun) => (n === -1 ? `Unlimited ${noun}` : `${n} ${noun}`);
+  const pro = plan.name === "growth";
+  return [
+    ...(pro ? [["Everything in Starter, plus:", true, "lead"]] : []),
+    ...(pro ? [] : [
+      [l.invoicesTotal ? `${l.invoicesPerMonth} invoices in all` : count(l.invoicesPerMonth, "invoices"), true],
+      [count(l.buyers, "buyers"), true],
+      [count(l.items, "products"), true],
+    ]),
+    [f.multiUser ? "Staff and accountant logins (up to 10)" : "1 login for your accountant", f.multiUser || f.accountantLogin],
+    [l.workers === -1 ? "Attendance, wages and overtime" : "Attendance and wages", l.workers !== 0],
+    ...(f.multiUser ? [["Activity log: who did what", true]] : []),
+  ].filter(([text, ok]) => text && !(pro && !ok));
+}
+
 // What every plan includes. List only things that exist in the app.
 export const INCLUDED = [
   "GST invoices and bills of supply as PDF",

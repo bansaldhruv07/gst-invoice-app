@@ -56,6 +56,9 @@
   .btn-primary {
     @apply btn text-white bg-brand-600 shadow-glow hover:bg-brand-700 hover:-translate-y-px;
   }
+  .btn-amber {
+    @apply btn font-bold text-[#1C2763] bg-[#F4A62A] shadow-lg hover:brightness-95 hover:-translate-y-px;
+  }
   .btn-secondary {
     @apply btn bg-white text-slate-700 border border-slate-200 shadow-sm hover:border-brand-300 hover:text-brand-700 hover:bg-brand-50;
   }

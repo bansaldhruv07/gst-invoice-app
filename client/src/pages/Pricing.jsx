@@ -7,6 +7,7 @@ import { Check } from "lucide-react";
 import { shortDate } from "../lib/format";
 import { Spinner, EmptyState } from "../components/ui";
 import PlanCards, { PeriodSwitch } from "../components/PlanCards";
+import { PlanCompare, Assurances, PriceFaq } from "../components/PricingExtras";
 import { INCLUDED } from "../lib/pricing";
 
 // ─── Load Razorpay script ─────────────────────────────────────────────────────
@@ -29,6 +30,7 @@ export default function Pricing() {
   const [loading, setLoading] = useState(true);
   const [paying,  setPaying]  = useState(null); // planId being processed
   const [chosen,  setChosen]  = useState(null); // billing period picked here
+  const [stopping, setStopping] = useState(false);
 
   useEffect(() => {
     api.get("/subscriptions/plans")
@@ -39,7 +41,23 @@ export default function Pricing() {
 
   const paidUntil = currentPlan?.price > 0 && sub?.currentPeriodEnd ? new Date(sub.currentPeriodEnd) : null;
   const currentPeriod = sub?.billingPeriod || "monthly";
-  const period = chosen || (paidUntil ? currentPeriod : "monthly");
+  const period = chosen || (paidUntil ? currentPeriod : "yearly");
+  const renewsByItself = Boolean(sub?.razorpaySubscriptionId) && sub?.status === "active";
+
+  // Stops the automatic payment; the plan stays until the paid period ends
+  const stopRenewal = async () => {
+    if (!window.confirm(`Stop automatic payments? Your ${currentPlan.displayName} plan stays until ${shortDate(paidUntil)}.`)) return;
+    setStopping(true);
+    try {
+      await api.post("/subscriptions/cancel");
+      toast.success("Automatic payment stopped");
+      await refresh();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not stop it. Please try again.");
+    } finally {
+      setStopping(false);
+    }
+  };
 
   // ── Handle subscribe / upgrade ─────────────────────────────────────────────
   const handleSubscribe = async (plan) => {
@@ -64,7 +82,11 @@ export default function Pricing() {
       const { data } = await api.post("/subscriptions/create-order", {
         planId: plan._id,
         period,
+        autoRenew: true,
       });
+      if (data.autoRenewUnavailable) {
+        toast("Automatic payment is not available right now, so this pays for one month.", { duration: 6000 });
+      }
 
       // 3. Open Razorpay checkout modal
       const options = {
@@ -72,14 +94,15 @@ export default function Pricing() {
         amount:       data.amount,
         currency:     data.currency || "INR",
         name:         "MunimBook",
-        description:  `${data.plan.name} plan, ${period}`,
+        image:        `${window.location.origin}/favicon.svg`,
+        description:  data.autoRenew ? `${data.plan.name} plan, renews monthly` : `${data.plan.name} plan, ${period === "yearly" ? "one year" : "one month"}`,
         order_id:     data.orderId,          // for order-based
         subscription_id: data.subscriptionId, // for subscription-based
         prefill: {
           name:  data.user.name,
           email: data.user.email,
         },
-        theme:   { color: "#2856f0" },
+        theme:   { color: "#1C2763" },
         modal:   {
           ondismiss: () => {
             setPaying(null);
@@ -136,7 +159,7 @@ export default function Pricing() {
       <button
         onClick={() => handleSubscribe(plan)}
         disabled={paying !== null || plan.price === 0 || (inUse && !renewing)}
-        className={`w-full h-11 ${featured && !inUse ? "btn-primary" : "btn-secondary"}`}
+        className={`w-full h-11 ${featured && !inUse ? "btn-amber" : "btn-secondary"}`}
       >
         {paying === plan._id
           ? "Opening payment…"
@@ -146,22 +169,40 @@ export default function Pricing() {
               ? "Current plan"
               : plan.price === 0
                 ? "Free"
-                : `Choose ${plan.displayName}`}
+                : plan.name === "growth" ? `Get ${plan.displayName}` : `Choose ${plan.displayName}`}
       </button>
     );
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">
-          {currentPlan && <>You are on the <strong className="font-semibold">{currentPlan.displayName}</strong> plan</>}
-          {paidUntil && paidUntil > new Date() ? `, paid until ${shortDate(paidUntil)}.` : currentPlan ? "." : ""}
-        </p>
+    <div className="max-w-5xl mx-auto space-y-6">
+      <header className="text-center">
+        <h1 className="text-3xl font-bold text-slate-900">Pick the plan that fits your business</h1>
+        <p className="mt-2 text-slate-600">Bill more, chase less, and know your numbers. Upgrade or cancel any time.</p>
+      </header>
+      {paidUntil && paidUntil > new Date() && currentPlan?.price > 0 && (
+        <div className="card flex flex-wrap items-center gap-3 px-5 py-4 text-sm">
+          <p className="flex-1 min-w-[14rem] text-slate-700">
+            {renewsByItself
+              ? <>Your <b>{currentPlan.displayName}</b> plan renews by itself on <b>{shortDate(paidUntil)}</b>.</>
+              : sub?.status === "cancelled"
+                ? <>Your <b>{currentPlan.displayName}</b> plan will not renew. It ends on <b>{shortDate(paidUntil)}</b>.</>
+                : <>Your <b>{currentPlan.displayName}</b> plan is paid until <b>{shortDate(paidUntil)}</b> and does not renew by itself.</>}
+          </p>
+          {renewsByItself && (
+            <button onClick={stopRenewal} disabled={stopping} className="btn-secondary btn-sm">
+              {stopping ? "Stopping…" : "Stop automatic payment"}
+            </button>
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <PeriodSwitch period={period} onChange={setChosen} plans={plans} />
       </div>
 
-      <PlanCards plans={plans} period={period} current={currentPlan?.name} action={action} />
+      <div className="pt-3"><PlanCards plans={plans} period={period} current={currentPlan?.name} action={action} /></div>
+      <Assurances />
+      <PlanCompare plans={plans} />
 
       <section className="card p-5">
         <h2 className="text-sm font-semibold mb-3">In every plan</h2>
@@ -174,6 +215,7 @@ export default function Pricing() {
         </ul>
         <p className="mt-4 text-xs text-slate-500">Payments are processed by Razorpay.</p>
       </section>
+      <PriceFaq />
     </div>
   );
 }

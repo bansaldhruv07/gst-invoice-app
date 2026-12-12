@@ -26,10 +26,10 @@ async function coveredIds(userId, limit) {
 }
 
 const notIncluded = (plan) =>
-  new PlanLimit(`Attendance is not part of the ${plan.name} plan. Upgrade to Starter or Growth.`);
+  new PlanLimit(`Attendance is not part of the ${plan.name} plan. Attendance comes with the Pro plan.`);
 
 const full = (plan) =>
-  new PlanLimit(`The ${plan.name} plan covers ${plan.limit} workers. Upgrade to Growth for any number.`);
+  new PlanLimit(`The ${plan.name} plan covers ${plan.limit} workers. Pro covers any number.`);
 
 // Before adding a worker, or taking one back
 async function assertRoom(userId) {

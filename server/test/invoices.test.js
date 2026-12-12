@@ -100,13 +100,19 @@ test("an invoice with money against it cannot be deleted", async () => {
   assert.equal((await app.call("GET", `/invoices/${free._id}`, { token: s.token })).status, 404);
 });
 
-test("deleting does not give back the month's free allowance", async () => {
+test("deleting does not give back the free allowance", async () => {
   const free = await app.register();
   const buyer = (await app.call("POST", "/buyers", { token: free.token, body: { name: "B" } })).data.buyer;
   const make = () => app.call("POST", "/invoices", { token: free.token, body: { buyerId: buyer._id, items: [s.line(1)] } });
   let last;
-  for (let i = 0; i < 20; i += 1) last = (await make()).data.invoice;
+  for (let i = 0; i < 10; i += 1) last = (await make()).data.invoice;
   await app.call("DELETE", `/invoices/${last._id}`, { token: free.token });
+  assert.equal((await make()).status, 403);
+  // Even an older bill, deleted in a later month, does not free a place
+  const { Invoice } = app.mongoose.models;
+  const older = await Invoice.findOne({ user: free.id });
+  await Invoice.updateOne({ _id: older._id }, { createdAt: new Date(Date.now() - 70 * 86400000) });
+  await app.call("DELETE", `/invoices/${older._id}`, { token: free.token });
   assert.equal((await make()).status, 403);
 });
 

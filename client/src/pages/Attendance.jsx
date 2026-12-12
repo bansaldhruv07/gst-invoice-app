@@ -170,7 +170,7 @@ export default function Attendance() {
             {excluded
               ? `Attendance is not part of the ${plan.name} plan. Your records are kept; upgrade to mark attendance and record money.`
               : `${plan.name} plan: ${Math.min(plan.used, plan.limit)} of ${plan.limit} workers used.${
-                  plan.used > plan.limit ? " The others can be viewed but not changed." : " Growth covers any number."
+                  plan.used > plan.limit ? " The others can be viewed but not changed." : " Pro covers any number."
                 }`}
           </p>
           {can("plans") && <Link to="/pricing" className="btn-primary btn-sm">Upgrade</Link>}
@@ -184,7 +184,7 @@ export default function Attendance() {
           {excluded && !data.failed ? (
             <EmptyState
               title={`Attendance is not part of the ${plan.name} plan`}
-              hint="Starter (₹499 a month) covers 2 workers. Growth covers any number."
+              hint="Attendance, wages and overtime come with the Pro plan (₹499 a month)."
               action={can("plans") && <Link to="/pricing" className="btn-primary">See plans</Link>}
             />
           ) : (

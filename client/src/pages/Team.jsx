@@ -25,8 +25,8 @@ const ROLES = {
 
 const message = (err, fallback) => err.response?.data?.message || fallback;
 
-function MemberForm({ onClose, onSaved }) {
-  const [form, setForm] = useState({ name: "", email: "", mobile: "", password: "", role: "staff" });
+function MemberForm({ roles, onClose, onSaved }) {
+  const [form, setForm] = useState({ name: "", email: "", mobile: "", password: "", role: roles?.[0] || "staff" });
   const [saving, setSaving] = useState(false);
   const bind = (key) => ({
     value: form[key],
@@ -67,7 +67,7 @@ function MemberForm({ onClose, onSaved }) {
         </Field>
         <Field label="Role" note={ROLES[form.role].cannot}>
           <select {...bind("role")}>
-            {Object.entries(ROLES).map(([key, r]) => <option key={key} value={key}>{r.label}</option>)}
+            {Object.entries(ROLES).filter(([key]) => !roles || roles.includes(key)).map(([key, r]) => <option key={key} value={key}>{r.label}</option>)}
           </select>
         </Field>
       </div>
@@ -168,7 +168,7 @@ function Members() {
         <div className="card flex flex-wrap items-center gap-3 p-5">
           <Lock className="w-5 h-5 text-saffron-700" />
           <p className="flex-1 min-w-[14rem] text-sm text-slate-600">
-            Team logins come with the Growth plan{data.members.length > 0 && ". Existing logins are paused until you renew"}.
+            Logins come with the Starter plan (one, for your accountant) and the Pro plan (staff and accountants){data.members.length > 0 && ". Existing logins are paused until you upgrade"}.
           </p>
           <Link to="/pricing" className="btn-primary">See plans</Link>
         </div>
@@ -201,7 +201,7 @@ function Members() {
                 </div>
                 <select aria-label={`Role of ${m.name}`} value={m.role} className="input w-auto"
                   onChange={(e) => change(m, { role: e.target.value }, "Role changed")}>
-                  {Object.entries(ROLES).map(([key, r]) => <option key={key} value={key}>{r.label}</option>)}
+                  {Object.entries(ROLES).filter(([key]) => !data.roles || data.roles.includes(key) || key === m.role).map(([key, r]) => <option key={key} value={key}>{r.label}</option>)}
                 </select>
                 <div className="flex gap-1">
                   <button onClick={() => change(m, { disabled: !m.disabled }, m.disabled ? "Login resumed" : "Login paused")}
@@ -224,7 +224,7 @@ function Members() {
         )}
       </section>
 
-      {adding && <MemberForm onClose={() => setAdding(false)} onSaved={load} />}
+      {adding && <MemberForm roles={data.roles} onClose={() => setAdding(false)} onSaved={load} />}
       {resetting && <PasswordForm member={resetting} onClose={() => setResetting(null)} />}
     </div>
   );
