@@ -143,8 +143,12 @@ test("each plan covers its own number of workers", async () => {
   assert.deepEqual([refused.status, refused.data.upgrade], [403, true]);
   assert.equal((await as("GET", "/workers")).data.plan.limit, 0);
 
-  // Starter: two
+  // Starter has no attendance either
   await app.givePlan(owner.id, "starter");
+  assert.equal((await add("Nobody")).status, 403);
+  // The limit itself is checked with a plan that allows two
+  const { Plan } = app.mongoose.models;
+  await Plan.updateOne({ name: "starter" }, { "limits.workers": 2 });
   const first = (await add("First")).data.worker._id;
   const second = (await add("Second")).data.worker._id;
   const third = await add("Third");
@@ -164,7 +168,7 @@ test("each plan covers its own number of workers", async () => {
   const extra = (await add("Extra")).data.worker._id;
   assert.equal((await add("One more")).status, 201);
 
-  // Back to Starter: the first two stay in use, the rest can only be read
+  // Back to the two-worker plan: the first two stay in use, the rest can only be read
   await app.givePlan(owner.id, "starter");
   const month = (await as("GET", "/workers?month=2026-09")).data;
   const locked = Object.fromEntries(month.workers.map((w) => [w.name, w.locked]));
@@ -181,4 +185,5 @@ test("each plan covers its own number of workers", async () => {
   assert.ok(kept.workers.every((w) => w.locked));
   assert.equal((await mark(first)).status, 403);
   assert.equal((await as("POST", `/workers/${first}/payments`, { amount: 10 })).status, 403);
+  await Plan.updateOne({ name: "starter" }, { "limits.workers": 0 });
 });

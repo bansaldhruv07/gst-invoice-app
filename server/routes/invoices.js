@@ -12,7 +12,7 @@ const { refreshBalance, AUTO_PAID_NOTE } = require("../services/balance");
 const Activity = require("../models/Activity");
 const Quotation = require("../models/Quotation");
 const User = require("../models/User");
-const { thisMonth, deletedThisMonth } = require("../services/usage");
+const { thisMonth, deletedThisMonth, deletedTotal } = require("../services/usage");
 const { round2, BadRequest, route, findOwned, retryOnConflict, isDateString, withLock } = require("../services/common");
 
 // All invoice routes require login
@@ -326,11 +326,14 @@ router.delete("/:id", route(async (req, res) => {
       { user: req.user._id, convertedInvoice: invoice._id },
       { status: "accepted", convertedInvoice: null },
     );
-    if (invoice.createdAt.toISOString().slice(0, 7) === thisMonth()) {
-      const user = await User.findById(req.user._id);
-      user.invoiceDeletions = { month: thisMonth(), count: deletedThisMonth(user) + 1 };
-      await user.save();
-    }
+    const user = await User.findById(req.user._id);
+    const sameMonth = invoice.createdAt.toISOString().slice(0, 7) === thisMonth();
+    user.invoiceDeletions = {
+      month: thisMonth(),
+      count: deletedThisMonth(user) + (sameMonth ? 1 : 0),
+      total: deletedTotal(user) + 1,
+    };
+    await user.save();
   });
   res.json({ success: true, message: "Invoice deleted", invoiceNumber: found.invoiceNumber });
 }));

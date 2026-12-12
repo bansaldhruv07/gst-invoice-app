@@ -10,6 +10,7 @@ import PhoneDemo from "../components/showcase/PhoneDemo";
 import DesignGallery from "../components/showcase/DesignGallery";
 import ProductTour from "../components/showcase/ProductTour";
 import PlanCards, { PeriodSwitch } from "../components/PlanCards";
+import { Assurances } from "../components/PricingExtras";
 import { INCLUDED } from "../lib/pricing";
 import { Logo, Wordmark } from "../components/Logo";
 import { useReveal } from "../hooks/motion";
@@ -208,7 +209,7 @@ function Features() {
 
 function Pricing() {
   const [plans, setPlans] = useState([]);
-  const [period, setPeriod] = useState("monthly");
+  const [period, setPeriod] = useState("yearly");
   const ref = useReveal(plans.length);
 
   useEffect(() => {
@@ -220,8 +221,8 @@ function Pricing() {
   return (
     <section id="pricing" ref={ref} className="scroll-mt-16 bg-white border-y border-slate-200">
       <div className="max-w-5xl mx-auto px-5 py-20 text-center">
-        <h2 className="reveal text-3xl sm:text-4xl font-bold text-slate-900">Start free. Upgrade when you grow.</h2>
-        <p className="reveal mt-3 text-slate-600">Plans differ in how much you can bill. Pay month by month, or pay once for the whole year and save.</p>
+        <h2 className="reveal text-3xl sm:text-4xl font-bold text-slate-900">Start free. Pay only when it earns its place.</h2>
+        <p className="reveal mt-3 text-slate-600">Make your first 10 bills free. Then go unlimited from less than the price of a cup of chai a day.</p>
         {plans.length === 0 ? (
           <Link to="/register" className="btn-primary mt-8">Create a free account</Link>
         ) : (
@@ -229,13 +230,14 @@ function Pricing() {
             <div className="mt-7 mb-8"><PeriodSwitch period={period} onChange={setPeriod} plans={plans} /></div>
             <PlanCards plans={plans} period={period}
               action={(plan, featured) => (
-                <Link to="/register" className={`w-full h-11 ${featured ? "btn-primary" : "btn-secondary"}`}>
-                  {plan.price === 0 ? "Start free" : `Choose ${plan.displayName}`}
+                <Link to="/register" className={`w-full h-11 ${featured ? "btn-amber" : "btn-secondary"}`}>
+                  {plan.price === 0 ? "Start free" : plan.name === "growth" ? `Get ${plan.displayName}` : `Choose ${plan.displayName}`}
                 </Link>
               )} />
           </>
         )}
-        <div className="mt-10 rounded-3xl bg-slate-50 border border-slate-200 p-6 text-left">
+        <div className="mt-10"><Assurances /></div>
+        <div className="mt-6 rounded-3xl bg-slate-50 border border-slate-200 p-6 text-left">
           <h3 className="font-bold text-slate-900">Every plan includes</h3>
           <ul className="mt-4 grid sm:grid-cols-2 gap-2.5 text-sm text-slate-700">
             {INCLUDED.map((item) => (

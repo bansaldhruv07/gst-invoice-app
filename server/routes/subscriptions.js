@@ -22,6 +22,21 @@ function getRazorpay() {
   return razorpayClient;
 }
 
+// The Razorpay plan that charges this plan's monthly price automatically. It is
+// created the first time it is needed, and again after the price changes.
+async function autoDebitPlan(plan) {
+  if (plan.razorpayPlanId && plan.razorpayPlanAmount === plan.price) return plan.razorpayPlanId;
+  const created = await getRazorpay().plans.create({
+    period: "monthly",
+    interval: 1,
+    item: { name: `MunimBook ${plan.displayName}`, amount: plan.price * 100, currency: "INR", description: `MunimBook ${plan.displayName}, monthly` },
+    notes: { plan: plan.name },
+  });
+  await Plan.updateOne({ _id: plan._id }, { razorpayPlanId: created.id, razorpayPlanAmount: plan.price });
+  plan.razorpayPlanId = created.id;
+  return created.id;
+}
+
 const paymentsConfigured = () =>
   Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 
@@ -58,11 +73,11 @@ router.get("/me", protect, async (req, res) => {
 
     if (!user.subscription) {
       // No subscription — return free plan limits
-      const freePlan = await Plan.findOne({ name: "free" });
       return res.json({
         success: true,
         subscription: null,
-        plan: freePlan,
+        // The free plan, or the plan a test account is given
+        plan: (await getUserPlan(req.user._id)).plan,
         usage: { invoicesThisMonth: 0 },
       });
     }
@@ -111,35 +126,43 @@ router.post("/create-order", protect, async (req, res) => {
 
     if (!paymentsConfigured()) return paymentsUnavailable(res);
 
-    // ── Option A: Razorpay Subscription (auto-debit monthly) ──────────────
-    // Use this if you have Razorpay route activation approved. A year is paid
-    // for once.
-    if (plan.razorpayPlanId && period === "monthly") {
-      const rzpSubscription = await getRazorpay().subscriptions.create({
-        plan_id:         plan.razorpayPlanId,
-        total_count:     12, // 12 billing cycles (1 year)
-        quantity:        1,
-        customer_notify: 1,
-        notes: {
-          userId:   req.user._id.toString(),
-          planName: plan.name,
-        },
-      });
+    // ── Option A: Razorpay Subscription (auto-debit every month) ──────────
+    // A month is paid by automatic debit until it is cancelled. A year is paid
+    // for once. If automatic payments are not switched on for the Razorpay
+    // account, the month is paid once instead.
+    let autoRenew = period === "monthly" && req.body.autoRenew !== false;
+    if (autoRenew) {
+      try {
+        const rzpSubscription = await getRazorpay().subscriptions.create({
+          plan_id:         await autoDebitPlan(plan),
+          total_count:     120, // ten years; cancel any time
+          quantity:        1,
+          customer_notify: 1,
+          notes: {
+            userId:   req.user._id.toString(),
+            planName: plan.name,
+          },
+        });
 
-      return res.json({
-        success:        true,
-        type:           "subscription",
-        subscriptionId: rzpSubscription.id,
-        keyId:          process.env.RAZORPAY_KEY_ID,
-        plan: {
-          name:  plan.displayName,
-          price: plan.price,
-        },
-        user: {
-          name:  req.user.name,
-          email: req.user.email,
-        },
-      });
+        return res.json({
+          success:        true,
+          type:           "subscription",
+          autoRenew:      true,
+          subscriptionId: rzpSubscription.id,
+          keyId:          process.env.RAZORPAY_KEY_ID,
+          plan: {
+            name:  plan.displayName,
+            price: plan.price,
+          },
+          user: {
+            name:  req.user.name,
+            email: req.user.email,
+          },
+        });
+      } catch (err) {
+        console.error("Auto-debit unavailable, using a one-time payment:", err.error?.description || err.message);
+        autoRenew = false;
+      }
     }
 
     // ── Option B: One-time order (simpler, works without route activation) ─
@@ -158,6 +181,9 @@ router.post("/create-order", protect, async (req, res) => {
     res.json({
       success:  true,
       type:     "order",
+      autoRenew,
+      // The browser says so when automatic payment was asked for but is not available
+      autoRenewUnavailable: period === "monthly" && req.body.autoRenew !== false,
       orderId:  order.id,
       amount:   order.amount,
       currency: order.currency,
@@ -395,6 +421,16 @@ router.post("/webhook", async (req, res) => {
           status:            payment.status,
           paidAt:            new Date(),
         });
+        await sub.save();
+      }
+    }
+
+    // Payments keep failing: nothing more is added, so the plan ends at the end
+    // of the period that was paid for (plus the grace days)
+    if (event.event === "subscription.halted") {
+      const sub = await Subscription.findOne({ razorpaySubscriptionId: event.payload.subscription.entity.id });
+      if (sub) {
+        sub.razorpaySubscriptionId = "";
         await sub.save();
       }
     }

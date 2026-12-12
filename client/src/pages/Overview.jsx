@@ -443,7 +443,12 @@ export default function Overview() {
                 <Link to="/pricing" className="font-bold text-brand-700 hover:underline">See plans</Link>
               </div>
               <p className="mt-1 text-slate-500">
-                {plan.invoices.used} of {plan.invoices.limit} invoices used this month
+                {plan.invoices.used} of {plan.invoices.limit} invoices used{plan.invoices.total ? " (free plan, in all)" : " this month"}
+                {plan.invoices.used >= plan.invoices.limit - 2 && (
+                  <> · <Link to="/pricing" className="font-bold text-brand-700 hover:underline">
+                    {plan.invoices.used >= plan.invoices.limit ? "Go unlimited to keep billing" : "Almost there. Go unlimited"}
+                  </Link></>
+                )}
               </p>
               <div className="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden">
                 <div

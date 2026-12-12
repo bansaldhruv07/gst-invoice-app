@@ -45,7 +45,7 @@ export const FEATURES = [
       "Daily wage or monthly salary",
       "Came and left times, total hours and overtime",
       "Money taken in advance, with its date",
-      "Month report to download (Starter and Growth plans)",
+      "Month report to download (Pro plan)",
     ],
     Scene: AttendanceScene,
     duration: 7000,

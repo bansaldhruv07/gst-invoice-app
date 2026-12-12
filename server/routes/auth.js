@@ -5,6 +5,7 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { protect } = require("../middleware/auth");
 const { getUserPlan } = require("../middleware/checkPlan");
+const { teamSeats } = require("../services/teamSeats");
 const security = require("../middleware/security");
 const { mailConfigured, sendMail } = require("../services/mailer");
 const { abilities } = require("../services/permissions");
@@ -78,7 +79,7 @@ router.post("/login", ...security.loginLimits, route(async (req, res) => {
   }
   if (user.owner) {
     const { plan } = await getUserPlan(user.owner);
-    if (!plan?.features?.multiUser) {
+    if (!teamSeats(plan).roles.includes(user.role)) {
       throw new BadRequest("Team logins are paused. Ask the owner to renew the plan.", 403);
     }
   }

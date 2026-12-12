@@ -4,9 +4,10 @@ const Plan         = require("../models/Plan");
 const Invoice      = require("../models/Invoice");
 const Buyer        = require("../models/Buyer");
 const Item         = require("../models/Item");
-const { deletedThisMonth } = require("../services/usage");
+const { deletedThisMonth, deletedTotal } = require("../services/usage");
 const { sendError } = require("../services/common");
 const { plans } = require("../services/caches");
+const { compedPlan } = require("../services/comped");
 
 // Auto-debit renewals reach us by webhook, which can lag the billing date
 const RENEWAL_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -28,17 +29,21 @@ async function getUserPlan(userId) {
   const key = String(userId);
   let stored = plans.get(key);
   if (!stored) {
-    const user = await User.findById(userId).select("subscription").populate({
+    const user = await User.findById(userId).select("subscription email").populate({
       path:     "subscription",
       populate: { path: "plan" },
     }).lean();
     const sub = user?.subscription || null;
+    // A test account is given its plan without paying
+    const given = compedPlan(user?.email);
+    const comped = given ? await Plan.findOne({ name: given, isActive: true }).lean() : null;
     // Without a paid plan (or when it has ended) the free plan applies
-    const freePlan = isEntitled(sub) ? null : await Plan.findOne({ name: "free" }).lean();
-    stored = plans.set(key, { sub, freePlan });
+    const freePlan = comped || isEntitled(sub) ? null : await Plan.findOne({ name: "free" }).lean();
+    stored = plans.set(key, { sub, freePlan, comped });
   }
 
-  const { sub, freePlan } = stored;
+  const { sub, freePlan, comped } = stored;
+  if (comped) return { plan: comped, sub: null, isActive: true };
   if (!isEntitled(sub)) {
     return { plan: freePlan || (await Plan.findOne({ name: "free" }).lean()), sub: null, isActive: false };
   }
@@ -55,21 +60,24 @@ const canCreateInvoice = async (req, res, next) => {
     // -1 means unlimited
     if (limit === -1) return next();
 
-    // Count invoices created this month
+    // Count invoices created this month, or all of them on a plan that limits the total
     const startOfMonth = new Date();
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);
+    const total = Boolean(plan.limits.invoicesTotal);
 
     const count = await Invoice.countDocuments({
       user:        req.user._id,
-      createdAt:   { $gte: startOfMonth },
+      ...(!total && { createdAt: { $gte: startOfMonth } }),
     });
 
-    if (count + deletedThisMonth(req.user) >= limit) {
+    if (count + (total ? deletedTotal(req.user) : deletedThisMonth(req.user)) >= limit) {
       return res.status(403).json({
         success:     false,
         limitReached: true,
-        message:     `Invoice limit reached (${limit}/month on ${plan.displayName} plan). Please upgrade.`,
+        message:     total
+          ? `The ${plan.displayName} plan includes ${limit} invoices in all, and you have made them. Upgrade to keep billing.`
+          : `Invoice limit reached (${limit}/month on ${plan.displayName} plan). Please upgrade.`,
         current:     count,
         limit,
         upgrade:     true,
