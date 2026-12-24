@@ -231,7 +231,9 @@ const toProfile = (user) =>
 router.get("/supplier-info", protect, route(async (req, res) => {
   // Read again, because the sign-in check leaves the pictures out
   const user = await User.findById(req.user._id).lean();
-  res.json({ success: true, supplier: toProfile(user) });
+  // Bills of the free plan say where they were made
+  const { plan } = await getUserPlan(req.user._id);
+  res.json({ success: true, supplier: { ...toProfile(user), brandFooter: plan?.name === "free" } });
 }));
 
 router.put("/supplier-info", protect, route(async (req, res) => {

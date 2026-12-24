@@ -282,7 +282,7 @@ router.put("/:id/compliance", route(async (req, res) => {
     if (ackDate !== undefined) invoice.ackDate = ackDate || null;
     if (ewayBillNumber !== undefined) {
       const value = text(ewayBillNumber, 20).replace(/\s/g, "");
-      if (value && !/^\d{12}$/.test(value)) throw new BadRequest("An e-way bill number has 12 digits");
+      if (value && !/^(\d{12}|\d{14})$/.test(value)) throw new BadRequest("An e-way bill number has 12 or 14 digits");
       invoice.ewayBillNumber = value;
     }
     if (ewayBillDate !== undefined) invoice.ewayBillDate = ewayBillDate || null;

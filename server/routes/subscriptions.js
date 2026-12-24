@@ -5,6 +5,7 @@ const crypto       = require("crypto");
 const Plan         = require("../models/Plan");
 const Subscription = require("../models/Subscription");
 const User         = require("../models/User");
+const WebhookEvent = require("../models/WebhookEvent");
 const { protect }  = require("../middleware/auth");
 const { getUserPlan } = require("../middleware/checkPlan");
 const { sendError } = require("../services/common");
@@ -383,6 +384,7 @@ router.post("/cancel", protect, async (req, res) => {
 // index.js keeps the raw request body for this route, because the signature is
 // computed over the exact bytes Razorpay sent.
 router.post("/webhook", async (req, res) => {
+  let recorded = "";
   try {
     const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
     if (!secret) return paymentsUnavailable(res);
@@ -395,6 +397,19 @@ router.post("/webhook", async (req, res) => {
     }
 
     const event = JSON.parse(body);
+
+    // Razorpay sends an event again until it is answered, so one that was already
+    // handled is acknowledged and nothing is applied twice
+    const eventId = String(req.headers["x-razorpay-event-id"] || "");
+    if (eventId) {
+      try {
+        await WebhookEvent.create({ eventId });
+        recorded = eventId;
+      } catch (err) {
+        if (err.code === 11000) return res.json({ success: true, duplicate: true });
+        throw err;
+      }
+    }
 
     // Handle subscription renewal
     if (event.event === "subscription.charged") {
@@ -450,6 +465,8 @@ router.post("/webhook", async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     console.error("Webhook error:", err);
+    // Let Razorpay's retry be handled
+    if (recorded) await WebhookEvent.deleteOne({ eventId: recorded }).catch(() => {});
     res.status(500).json({ success: false });
   }
 });

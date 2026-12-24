@@ -4,6 +4,7 @@ import { computeTotals, taxTypeFor } from "./gst.js";
 import { stateCodeFor } from "./states.js";
 import { SELLER, BUYERS, LINES } from "./sampleBill.js";
 import { firstFieldError } from "./fields.js";
+import { addBrandFooter } from "./brandFooter.js";
 
 export const MAX_LINES = 20;
 
@@ -112,8 +113,6 @@ export function buildGuestBill(form) {
   };
 }
 
-const CREDIT = "Made with MunimBook";
-
 // Prints the bill in the chosen design, with one line saying where it was made
 export async function makeGuestPdf(form, design, logo, signature) {
   const [{ default: jsPDF }, { registerFonts, invoiceFileName }, { renderBill }, { loadFonts }] = await Promise.all([
@@ -126,12 +125,6 @@ export async function makeGuestPdf(form, design, logo, signature) {
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
   registerFonts(doc, await loadFonts());
   renderBill(doc, { ...design, invoice, supplier, logo, signature });
-  for (let page = 1; page <= doc.getNumberOfPages(); page += 1) {
-    doc.setPage(page);
-    doc.setFont("DejaVuSans", "normal");
-    doc.setFontSize(7);
-    doc.setTextColor(130, 138, 156);
-    doc.text(CREDIT, 105, 293, { align: "center" });
-  }
+  addBrandFooter(doc);
   return { doc, fileName: invoiceFileName(invoice, "Bill") };
 }

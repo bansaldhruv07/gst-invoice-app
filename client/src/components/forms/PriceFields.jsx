@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { Cells, Cell, TotalRow } from "../mobile/Rows";
 import { calculateLine } from "../../lib/gst";
 import { UNITS, UNIT_LABELS, GST_RATES } from "../../lib/units";
+import RateOptions from "./RateOptions";
 import { money } from "../../lib/format";
 import FieldInput from "../FieldInput";
 
@@ -101,7 +102,7 @@ export default function PriceFields({ form, set, priceKey, priceLabel, quantityK
         <Cell label="GST rate" wide note={billOfSupply ? "A bill of supply charges no tax." : undefined}>
           <select className="cell-input" disabled={billOfSupply} value={billOfSupply ? 0 : form.gstPercent}
             onChange={(e) => set("gstPercent", e.target.value)}>
-            {GST_RATES.map((r) => <option key={r} value={r}>{r === 0 ? "0% (No GST)" : `${r}%`}</option>)}
+            <RateOptions zeroLabel="0% (No GST)" />
           </select>
         </Cell>
         <ValueWithKind label="CESS" form={form} set={set} valueKey="cessValue" kindKey="cessType" disabled={billOfSupply} />

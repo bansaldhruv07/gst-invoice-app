@@ -63,8 +63,8 @@ const RULES = {
     message: "A UPI ID looks like shopname@bank",
   },
   ewayBill: {
-    valid: (v) => /^\d{12}$/.test(compact(v)),
-    message: "An e-way bill number has 12 digits",
+    valid: (v) => /^(\d{12}|\d{14})$/.test(compact(v)),
+    message: "An e-way bill number has 12 or 14 digits",
   },
 };
 

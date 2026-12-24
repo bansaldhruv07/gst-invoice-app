@@ -1,5 +1,6 @@
 // Browser side of PDF generation: loads fonts and images, then saves or shares.
 import api from "../api/axios";
+import { addBrandFooter } from "./brandFooter.js";
 import regularUrl from "../assets/fonts/DejaVuSans.ttf?url";
 import boldUrl from "../assets/fonts/DejaVuSans-Bold.ttf?url";
 
@@ -85,6 +86,7 @@ async function buildDocument(record, options = {}) {
     signature,
     ...options,
   });
+  if (supplier.brandFooter) addBrandFooter(doc);
 
   return {
     doc,

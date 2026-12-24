@@ -30,7 +30,7 @@ const GOOD = {
   vehicle: ["DL1LAB1234", "MH 12 AB 1234", "DL-1-LAB-1234"],
   transporterId: ["07ABCDE1234F1Z5"],
   upi: ["shop@okhdfc", "my.shop-1@ybl"],
-  ewayBill: ["123456789012", "1234 5678 9012"],
+  ewayBill: ["123456789012", "1234 5678 9012", "12345678901234", "1234 5678 9012 34"],
 };
 const BAD = {
   mobile: ["12345", "5876543210", "98765432101234", "abcdefghij"],
