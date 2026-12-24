@@ -98,18 +98,79 @@ function calculateLine(line, taxType, documentTaxMode = "exclusive") {
   };
 }
 
+// ─── Other charges (freight, insurance, loading, packaging, other) and TCS ───
+const CHARGE_LABELS = {
+  freight: "Freight Charge",
+  insurance: "Insurance Charge",
+  loading: "Loading Charge",
+  packaging: "Packaging Charge",
+  other: "Other Charge",
+};
+const CHARGE_PREFERENCES = ["exclusive", "inclusive", "none"];
+const TCS_MODES = ["percent_taxable", "percent_total", "amount"];
+
+// Charges left blank or at 0 are ignored; the rest must be sensible
+function cleanCharges(raw, { billOfSupply = false } = {}) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const charge of raw) {
+    const key = charge?.key;
+    if (!CHARGE_LABELS[key] || seen.has(key)) continue;
+    const entered = charge.amount === "" || charge.amount == null ? 0 : Number(charge.amount);
+    if (!Number.isFinite(entered) || entered < 0 || entered > 1e9) {
+      throw new BadRequest(`The ${CHARGE_LABELS[key].toLowerCase()} amount is not valid`);
+    }
+    if (entered === 0) continue;
+    seen.add(key);
+    const gstPercent = billOfSupply ? 0 : charge.gstPercent === "" || charge.gstPercent == null ? 18 : Number(charge.gstPercent);
+    if (!GST_RATES.includes(gstPercent)) throw new BadRequest(`GST rate for ${CHARGE_LABELS[key].toLowerCase()} is not valid`);
+    const name = key === "other" ? String(charge.name || "").trim().slice(0, 60) || CHARGE_LABELS.other : CHARGE_LABELS[key];
+    out.push({ key, name, amount: round2(entered), gstPercent });
+  }
+  return out;
+}
+
+function calculateCharge(charge, preference, taxType) {
+  const rate = preference === "none" ? 0 : charge.gstPercent;
+  let taxable = charge.amount;
+  let gst = 0;
+  if (preference === "inclusive" && rate) {
+    taxable = round2(charge.amount / (1 + rate / 100));
+    gst = round2(charge.amount - taxable);
+  } else if (preference === "exclusive" && rate) {
+    gst = round2((charge.amount * rate) / 100);
+  }
+  const split = taxType === "cgst_sgst";
+  return {
+    ...charge,
+    gstPercent: rate,
+    taxable,
+    gstAmount: gst,
+    cgstAmount: split ? round2(gst / 2) : 0,
+    sgstAmount: split ? round2(gst / 2) : 0,
+    igstAmount: split ? 0 : gst,
+    totalAmount: round2(taxable + gst),
+  };
+}
+
 function computeTotals(rawItems, options) {
   const { taxType, taxMode = "exclusive", billOfSupply = false } = options;
+  const chargesPreference = choice(options.chargesPreference, CHARGE_PREFERENCES, "exclusive");
   const discountType = options.discountType === "percent" ? "percent" : "amount";
   const discountValue = Number(options.discountValue) || 0;
 
   const items = cleanLines(rawItems, { billOfSupply }).map((l) => calculateLine(l, taxType, taxMode));
 
+  const charges = cleanCharges(options.charges, { billOfSupply }).map((c) => calculateCharge(c, billOfSupply ? "none" : chargesPreference, taxType));
+  const chargesTaxable = sum(charges, (c) => c.taxable);
+  const chargesTax = sum(charges, (c) => c.gstAmount);
+
   const subTotal = sum(items, (i) => i.taxableAmount);
   const totalCess = sum(items, (i) => i.cessAmount);
   // Tax is summed before the CGST/SGST halves are rounded, so odd paise do not
   // inflate the total.
-  const totalTax = sum(items, (i) => i.totalAmount - i.taxableAmount - i.cessAmount);
+  const totalTax = round2(sum(items, (i) => i.totalAmount - i.taxableAmount - i.cessAmount) + chargesTax);
   const discountAmount =
     discountType === "percent" ? round2((subTotal * discountValue) / 100) : round2(discountValue);
 
@@ -117,8 +178,15 @@ function computeTotals(rawItems, options) {
     throw new BadRequest("Discount cannot be negative or more than the bill");
   }
 
-  const totalAmount = round2(subTotal - discountAmount + totalTax + totalCess);
-  const grandTotal = Math.round(totalAmount);
+  const totalAmount = round2(subTotal + chargesTaxable - discountAmount + totalTax + totalCess);
+
+  // Tax collected at source is added on top of the bill
+  const tcsMode = choice(options.tcsMode, TCS_MODES, "");
+  const tcsValue = tcsMode ? Number(options.tcsValue) || 0 : 0;
+  if (tcsValue < 0 || (tcsMode && tcsMode !== "amount" && tcsValue > 100)) throw new BadRequest("TCS is not valid");
+  const tcsBase = tcsMode === "percent_total" ? totalAmount : subTotal + chargesTaxable - discountAmount;
+  const tcsAmount = !tcsMode ? 0 : tcsMode === "amount" ? round2(tcsValue) : round2((tcsBase * tcsValue) / 100);
+  const grandTotal = Math.round(totalAmount + tcsAmount);
 
   return {
     items,
@@ -126,15 +194,22 @@ function computeTotals(rawItems, options) {
     discountValue,
     discountAmount,
     subTotal,
-    totalCgst: sum(items, (i) => i.cgstAmount),
-    totalSgst: sum(items, (i) => i.sgstAmount),
-    totalIgst: sum(items, (i) => i.igstAmount),
+    charges,
+    chargesPreference,
+    chargesTaxable,
+    chargesTax,
+    tcsMode,
+    tcsValue,
+    tcsAmount,
+    totalCgst: round2(sum(items, (i) => i.cgstAmount) + sum(charges, (c) => c.cgstAmount)),
+    totalSgst: round2(sum(items, (i) => i.sgstAmount) + sum(charges, (c) => c.sgstAmount)),
+    totalIgst: round2(sum(items, (i) => i.igstAmount) + sum(charges, (c) => c.igstAmount)),
     totalTax,
     totalCess,
     totalAmount,
-    roundOff: round2(grandTotal - totalAmount),
+    roundOff: round2(grandTotal - totalAmount - tcsAmount),
     grandTotal,
   };
 }
 
-module.exports = { GST_RATES, taxTypeFor, cleanLines, calculateLine, computeTotals };
+module.exports = { CHARGE_LABELS, GST_RATES, taxTypeFor, cleanLines, calculateLine, computeTotals };

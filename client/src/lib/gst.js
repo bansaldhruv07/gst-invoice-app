@@ -53,27 +53,84 @@ export function calculateLine(raw, taxType, documentTaxMode = "exclusive", billO
   };
 }
 
+// Freight, insurance, loading, packaging and one other charge. The server applies
+// the same rules (cleanCharges and calculateCharge in server/services/gst.js).
+export const CHARGES = [
+  ["freight", "Freight Charge"],
+  ["insurance", "Insurance Charge"],
+  ["loading", "Loading Charge"],
+  ["packaging", "Packaging Charge"],
+  ["other", "Other Charge"],
+];
+export const TCS_MODES = [
+  ["percent_taxable", "Percent wise on Taxable Amount"],
+  ["percent_total", "Percent wise on Total Amount"],
+  ["amount", "Amount wise"],
+];
+
+// What a single charge adds: its taxable value, GST and final amount
+export function calculateCharge(raw, preference, taxType, billOfSupply = false) {
+  const amount = Math.max(0, Number(raw.amount) || 0);
+  const entered = raw.gstPercent === "" || raw.gstPercent == null ? 18 : Number(raw.gstPercent) || 0;
+  const rate = billOfSupply || preference === "none" ? 0 : entered;
+  let taxable = round2(amount);
+  let gst = 0;
+  if (preference === "inclusive" && rate) {
+    taxable = round2(amount / (1 + rate / 100));
+    gst = round2(amount - taxable);
+  } else if (preference !== "inclusive" && preference !== "none" && rate) {
+    gst = round2((amount * rate) / 100);
+  }
+  const split = taxType !== "igst";
+  return {
+    ...raw,
+    amount: round2(amount),
+    gstPercent: rate,
+    taxable,
+    gstAmount: gst,
+    cgstAmount: split ? round2(gst / 2) : 0,
+    sgstAmount: split ? round2(gst / 2) : 0,
+    igstAmount: split ? 0 : gst,
+    totalAmount: round2(taxable + gst),
+  };
+}
+
 export function computeTotals(rawLines, options) {
   const { taxType, taxMode = "exclusive", billOfSupply = false, discountType, discountValue } = options;
+  const preference = ["exclusive", "inclusive", "none"].includes(options.chargesPreference) ? options.chargesPreference : "exclusive";
   const items = rawLines.map((l) => calculateLine(l, taxType, taxMode, billOfSupply));
   const subTotal = sum(items, (i) => i.taxableAmount);
   const totalCess = sum(items, (i) => i.cessAmount);
-  const totalTax = sum(items, (i) => i.totalAmount - i.taxableAmount - i.cessAmount);
+  const charges = (options.charges || [])
+    .filter((c) => Number(c.amount) > 0)
+    .map((c) => calculateCharge(c, preference, taxType, billOfSupply));
+  const chargesTaxable = sum(charges, (c) => c.taxable);
+  const chargesTax = sum(charges, (c) => c.gstAmount);
+  const totalTax = round2(sum(items, (i) => i.totalAmount - i.taxableAmount - i.cessAmount) + chargesTax);
   const value = Math.max(0, Number(discountValue) || 0);
   const discountAmount = discountType === "percent" ? round2((subTotal * value) / 100) : round2(value);
-  const totalAmount = round2(subTotal - discountAmount + totalTax + totalCess);
-  const grandTotal = Math.round(totalAmount);
+  const totalAmount = round2(subTotal + chargesTaxable - discountAmount + totalTax + totalCess);
+
+  const tcsMode = TCS_MODES.some(([value]) => value === options.tcsMode) ? options.tcsMode : "";
+  const tcsValue = tcsMode ? Math.max(0, Number(options.tcsValue) || 0) : 0;
+  const tcsBase = tcsMode === "percent_total" ? totalAmount : subTotal + chargesTaxable - discountAmount;
+  const tcsAmount = !tcsMode ? 0 : tcsMode === "amount" ? round2(tcsValue) : round2((tcsBase * tcsValue) / 100);
+  const grandTotal = Math.round(totalAmount + tcsAmount);
   return {
     items,
     subTotal,
-    totalCgst: sum(items, (i) => i.cgstAmount),
-    totalSgst: sum(items, (i) => i.sgstAmount),
-    totalIgst: sum(items, (i) => i.igstAmount),
+    charges,
+    chargesTaxable,
+    chargesTax,
+    tcsAmount,
+    totalCgst: round2(sum(items, (i) => i.cgstAmount) + sum(charges, (c) => c.cgstAmount)),
+    totalSgst: round2(sum(items, (i) => i.sgstAmount) + sum(charges, (c) => c.sgstAmount)),
+    totalIgst: round2(sum(items, (i) => i.igstAmount) + sum(charges, (c) => c.igstAmount)),
     totalTax,
     totalCess,
     discountAmount,
     totalAmount,
-    roundOff: round2(grandTotal - totalAmount),
+    roundOff: round2(grandTotal - totalAmount - tcsAmount),
     grandTotal,
   };
 }

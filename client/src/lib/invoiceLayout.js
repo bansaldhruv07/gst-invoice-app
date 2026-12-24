@@ -3,6 +3,7 @@
 // This module has no browser or bundler dependencies: pass it a jsPDF document.
 import { amountInWords } from "./amountInWords.js";
 import { defaultTerms } from "./terms.js";
+import { billSums } from "./billSums.js";
 
 const FONT = "DejaVuSans";
 const LINE = 0.2;
@@ -359,36 +360,38 @@ function drawTotalRow(pen, { invoice, cols, groups }) {
 
 function drawSummary(pen, { invoice, groups }) {
   const { text, h, v } = pen;
-  const itemsTotal = sum(invoice.items, (i) => i.totalAmount);
-  const cess = sum(invoice.items, (i) => i.cessAmount);
-  const gst = sum(invoice.items, (i) => i.totalAmount - i.taxableAmount - (i.cessAmount || 0));
-  const discount = round2(invoice.discountAmount);
-  const roundOff = round2(invoice.grandTotal - (itemsTotal - discount));
+  const { cess, gst, discount, roundOff, tcs, chargesTaxable, charges, tax } = billSums(invoice);
 
   const sections = [
     [
       ["Total Amount Before Tax", rupee(invoice.subTotal), true],
       ...(discount > 0 ? [["Less : Discount", rupee(discount), false]] : []),
+      // Freight and the like are printed as one line; the bill's page has no room for each
+      ...(charges.length ? [["Add : Other Charges", rupee(chargesTaxable), false]] : []),
     ],
     [
-      ...groups.map((g) => [`Add : ${g.title}`, rupee(sum(invoice.items, (i) => i[g.amount])), false]),
+      ...groups.map((g) => [`Add : ${g.title}`, rupee(tax(g.amount)), false]),
       ...(cess > 0 ? [["Add : CESS", rupee(cess), false]] : []),
     ],
     [
       ["Tax Amount : GST", rupee(gst), false],
+      ...(tcs > 0 ? [["Add : TCS", rupee(tcs), false]] : []),
       ["Round Off Value:", plain(roundOff), true],
       ["Amount With Tax", rupee(invoice.grandTotal), true],
     ],
   ];
 
+  // The box ends at 216: when extra rows are added the rows are drawn closer together
+  const count = sections.reduce((n, rows) => n + rows.length, 0);
+  const step = Math.min(5.18, 45.5 / count);
   let top = 170.5;
   sections.forEach((rows) => {
     rows.forEach(([label, value, bold]) => {
-      const y = top + 3.45;
+      const y = top + step * 0.666;
       text(label, 124.46, y);
       text(":", 162.98, y);
       text(value, 201.1, y, { bold, align: "right", max: 33.5 });
-      top += 5.18;
+      top += step;
     });
     h(top, 124.16);
   });
@@ -434,6 +437,12 @@ function drawFooter(doc, pen, { invoice, seller, bank, signature, cols, groups }
     .split("\n")
     .flatMap((line) => wrap(line, 112, 7.49));
   const numbers = [
+    ...(invoice.poNumber || invoice.salesPerson
+      ? [[
+          invoice.poNumber && `PO No. : ${invoice.poNumber}${invoice.poDate ? `  (${formatBillDate(invoice.poDate)})` : ""}`,
+          invoice.salesPerson && `Sales Person : ${invoice.salesPerson}`,
+        ].filter(Boolean).join("    ")]
+      : []),
     ...(invoice.ewayBillNumber
       ? [`E-Way Bill No. : ${invoice.ewayBillNumber}${invoice.ewayBillDate ? `  (${formatBillDate(invoice.ewayBillDate)})` : ""}`]
       : []),

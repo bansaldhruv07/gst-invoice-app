@@ -11,7 +11,7 @@ const TEXT_FIELDS = [
   "transporterId", "optionalField1", "optionalValue1", "optionalField2", "optionalValue2",
   "signatureUrl", "supplierName", "supplierGstin", "supplierAddress", "supplierCity",
   "supplierState", "supplierPincode", "supplierPhone", "supplierEmail", "supplierStateCode",
-  "ewayBillNumber",
+  "ewayBillNumber", "poNumber", "salesPerson",
 ];
 
 const CONSIGNEE_FIELDS = ["name", "gstin", "address", "city", "state", "pincode"];
@@ -64,6 +64,10 @@ async function buildDocument(user, body) {
     billOfSupply: invoiceType === "bill_of_supply",
     discountType: body.discountType,
     discountValue: body.discountValue,
+    charges: body.charges,
+    chargesPreference: body.chargesPreference,
+    tcsMode: body.tcsEnabled === false ? "" : body.tcsMode,
+    tcsValue: body.tcsValue,
   });
 
   const fields = {
@@ -77,6 +81,7 @@ async function buildDocument(user, body) {
     dueDate: body.dueDate || null,
     lrDate: body.lrDate || null,
     dateOfSupply: body.dateOfSupply || null,
+    poDate: body.poDate || null,
     terms: body.terms ?? user.defaultTerms ?? "",
     transportMode: body.transportMode || "none",
     bankDetailsOverride: body.bankDetailsOverride || {

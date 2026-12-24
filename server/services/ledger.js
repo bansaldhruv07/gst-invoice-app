@@ -68,7 +68,15 @@ async function buyerLedger(userId, buyer, from, to) {
       date: istDate(i.invoiceDate), type: "Invoice", ref: i.invoiceNumber, link, note: "",
       debit: i.grandTotal, credit: 0,
     });
-    for (const p of i.paymentHistory) entries.push(payment(p, i.invoiceNumber, link, "credit"));
+    for (const p of i.paymentHistory) {
+      entries.push(payment(p, i.invoiceNumber, link, "credit"));
+      if (p.tdsAmount > 0) {
+        entries.push({
+          ...payment({ date: p.date, mode: p.mode, amount: p.tdsAmount, note: "" }, i.invoiceNumber, link, "credit"),
+          note: "TDS deducted by the buyer",
+        });
+      }
+    }
   }
   for (const n of notes) {
     entries.push({

@@ -238,7 +238,7 @@ export default function InvoiceDetail() {
         <ComplianceSheet kind={panel} invoice={invoice} business={business} onClose={() => setPanel("")} onSaved={load} />
       )}
       {panel === "pay" && (
-        <PaymentModal title="Record payment" endpoint={`/invoices/${invoice._id}/payment`} balance={invoice.balanceAmount}
+        <PaymentModal title="Record payment" endpoint={`/invoices/${invoice._id}/payment`} balance={invoice.balanceAmount} invoice={invoice}
           onClose={() => setPanel("")} onSuccess={load} />
       )}
     </div>

@@ -34,3 +34,9 @@ export function periodRange(key) {
       return { from: iso(y, m, 1), to: iso(y, m + 1, 0) };
   }
 }
+
+// "2026-2027" for the financial year that "this-year" or "last-year" stands for
+export function financialYearLabel(key, now = new Date()) {
+  const start = (now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1) - (key === "last-year" ? 1 : 0);
+  return `${start}-${start + 1}`;
+}

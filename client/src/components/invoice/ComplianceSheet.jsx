@@ -41,7 +41,7 @@ export default function ComplianceSheet({ kind, invoice, business, onClose, onSa
     ["Pincode", buyer.pincode],
     ["Invoice No.", invoice.invoiceNumber],
     ["Invoice Date", shortDate(invoice.invoiceDate)],
-    ["Taxable value", money(invoice.subTotal)],
+    ["Taxable value", money((invoice.subTotal || 0) + (invoice.chargesTaxable || 0))],
     ["GST", money(invoice.totalTax)],
     ["Invoice value", money(invoice.grandTotal)],
     ["HSN codes", [...new Set(invoice.items.map((l) => l.hsn).filter(Boolean))].join(", ")],

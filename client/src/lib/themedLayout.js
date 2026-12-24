@@ -3,6 +3,7 @@
 // millimetres on A4. No browser or bundler dependencies: pass a jsPDF document.
 import { amountInWords } from "./amountInWords.js";
 import { defaultTerms } from "./terms.js";
+import { billSums } from "./billSums.js";
 import {
   COPY_LABELS, createPen, formatBillDate, money, resolveParties, unitRate,
 } from "./invoiceLayout.js";
@@ -21,7 +22,6 @@ const LINE = [214, 219, 230];
 const WHITE = [255, 255, 255];
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-const sum = (list, pick) => round2(list.reduce((total, x) => total + (pick(x) || 0), 0));
 const rupee = (n) => `₹${money(n)}`;
 
 // Transport left as "none" is not printed
@@ -138,6 +138,8 @@ function detailRows(invoice, seller, meta) {
         ["State", seller.state],
         ["Reverse Charge", invoice.reverseCharge ? "Yes" : "No"],
         ["Challan No.", invoice.challanNumber],
+        ["PO No.", [invoice.poNumber, invoice.poDate && formatBillDate(invoice.poDate)].filter(Boolean).join("  ")],
+        ["Sales Person", invoice.salesPerson],
         ["Vehicle No.", invoice.vehicleNumber],
         ["Transport", [invoice.transporterName, MODES[invoice.transportMode]].filter(Boolean).join(", ")],
         ["LR No.", [invoice.lrNumber, formatBillDate(invoice.lrDate)].filter(Boolean).join("  ")],
@@ -289,26 +291,29 @@ function drawItem({ write, box, rule, accent }, style, columns, row, top, shaded
 }
 
 // ─── Totals, bank, terms and signature ───────────────────────────────────────
+const CHARGE_NAMES = {
+  freight: "Freight charge", insurance: "Insurance charge", loading: "Loading charge", packaging: "Packaging charge", other: "Other charge",
+};
+
 function summaryParts(brush, { invoice, seller, bank }) {
   const { wrap } = brush;
   const supply = invoice.invoiceType === "bill_of_supply";
-  const itemsTotal = sum(invoice.items, (i) => i.totalAmount);
-  const cess = sum(invoice.items, (i) => i.cessAmount);
-  const discount = round2(invoice.discountAmount);
-  const roundOff = round2(invoice.grandTotal - (itemsTotal - discount));
+  const { cess, discount, roundOff, tcs, charges, tax } = billSums(invoice);
   const taxes = supply
     ? []
     : invoice.taxType === "igst"
-      ? [["IGST", sum(invoice.items, (i) => i.igstAmount)]]
+      ? [["IGST", tax("igstAmount")]]
       : [
-          ["CGST", sum(invoice.items, (i) => i.cgstAmount)],
-          ["SGST", sum(invoice.items, (i) => i.sgstAmount)],
+          ["CGST", tax("cgstAmount")],
+          ["SGST", tax("sgstAmount")],
         ];
   const totals = [
     [supply ? "Amount" : "Taxable amount", rupee(invoice.subTotal)],
     ...(discount > 0 ? [["Discount", `- ${rupee(discount)}`]] : []),
+    ...charges.map((c) => [c.key === "other" && c.name ? c.name : CHARGE_NAMES[c.key] || "Charge", rupee(c.taxable)]),
     ...taxes.map(([label, value]) => [label, rupee(value)]),
     ...(cess > 0 ? [["CESS", rupee(cess)]] : []),
+    ...(tcs > 0 ? [["TCS", rupee(tcs)]] : []),
     ...(roundOff ? [["Round off", roundOff.toFixed(2)]] : []),
   ];
 

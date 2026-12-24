@@ -10,12 +10,14 @@ import Sheet from "../components/mobile/Sheet";
 import PageBar from "../components/mobile/PageBar";
 import { Section, AddRow, RoundButton, Cells, Cell } from "../components/mobile/Rows";
 import LineForm from "../components/forms/LineForm";
+import OtherDetailsSheet from "../components/forms/OtherDetailsSheet";
+import { EMPTY_OTHER, chargeList } from "../lib/otherCharges";
 import SavedAccounts from "../components/forms/SavedAccounts";
 import BuyerPicker from "../components/pickers/BuyerPicker";
 import ProductPicker from "../components/pickers/ProductPicker";
 import { Spinner } from "../components/ui";
 import { money, shortDate } from "../lib/format";
-import { computeTotals, taxTypeFor } from "../lib/gst";
+import { computeTotals, taxTypeFor, CHARGES } from "../lib/gst";
 import { defaultTerms } from "../lib/terms";
 import { STATE_OPTIONS, GST_STATES } from "../lib/states";
 import { readImage } from "../lib/image";
@@ -24,6 +26,7 @@ import { useCan } from "../context/AuthContext";
 import FieldInput from "../components/FieldInput";
 
 const day = (value) => (value ? String(value).slice(0, 10) : "");
+const chargeName = (c) => (c.key === "other" && c.name ? c.name : CHARGES.find(([key]) => key === c.key)?.[1] || "Charge");
 let lineKey = 0;
 const nextKey = () => (lineKey += 1);
 
@@ -47,15 +50,12 @@ const TRANSPORT_FIELDS = [
   ["ewayBillNumber", "E-Way Bill No.", "text", "12 digits"],
   ["dateOfSupply", "Date of Supply", "date"],
 ];
+// [key, label, input type] of the Other Details that are listed under the heading
 const OTHER_FIELDS = [
-  ["challanNumber", "Challan Number", "text", "Printed on the bill"],
-  ["placeOfSupply", "Place Of Supply", "text", "Place Of Supply"],
-  ["dueDate", "Due Date (optional)", "date"],
-  ["optionalField1", "Optional Field 1", "text"],
-  ["optionalValue1", "Optional Value 1", "text"],
-  ["optionalField2", "Optional Field 2", "text"],
-  ["optionalValue2", "Optional Value 2", "text"],
-  ["notes", "Note", "text", "Kept with the invoice"],
+  ["poNumber", "PO Number"], ["poDate", "PO Date", "date"], ["challanNumber", "Challan Number"],
+  ["dueDate", "Due Date", "date"], ["ewayBillNumber", "E-Way Bill Number"], ["salesPerson", "Sales Person"],
+  ["placeOfSupply", "Place Of Supply"], ["optionalField1", "Optional Field 1"], ["optionalValue1", "Optional Value 1"],
+  ["optionalField2", "Optional Field 2"], ["optionalValue2", "Optional Value 2"], ["notes", "Note"],
 ];
 const BANK_FIELDS = [
   ["bankHolderName", "Account Holder Name"], ["bankAccount", "Bank Account Number"], ["bankIfsc", "Bank IFSC"],
@@ -67,6 +67,7 @@ const EMPTY_DETAILS = {
   transportMode: "none", vehicleNumber: "", lrNumber: "", lrDate: "", transporterName: "", transporterId: "",
   ewayBillNumber: "", challanNumber: "", dateOfSupply: "", placeOfSupply: "", dueDate: "", optionalField1: "",
   optionalValue1: "", optionalField2: "", optionalValue2: "", notes: "", reverseCharge: false,
+  poNumber: "", poDate: "", salesPerson: "",
 };
 
 export default function CreateInvoice() {
@@ -159,6 +160,7 @@ function InvoiceForm({ editId }) {
   const [lines, setLines] = useState([]);
   const [taxMode, setTaxMode] = useState("exclusive");
   const [details, setDetails] = useState(EMPTY_DETAILS);
+  const [other, setOther] = useState(EMPTY_OTHER); // extra charges and TCS
   const [bank, setBank] = useState({});
   const [showBank, setShowBank] = useState(true);
   const [terms, setTerms] = useState("");
@@ -228,7 +230,13 @@ function InvoiceForm({ editId }) {
             optionalField1: doc.optionalField1 || "", optionalValue1: doc.optionalValue1 || "",
             optionalField2: doc.optionalField2 || "", optionalValue2: doc.optionalValue2 || "",
           };
-          if (!editId) setDetails({ ...EMPTY_DETAILS, ...carried });
+          // Charges and TCS are part of what is being billed, so a copy keeps them
+          setOther({
+            charges: Object.fromEntries((doc.charges || []).map((c) => [c.key, { amount: c.amount, gstPercent: c.gstPercent, name: c.name || "" }])),
+            preference: doc.chargesPreference || "exclusive",
+            tcsEnabled: Boolean(doc.tcsMode), tcsMode: doc.tcsMode || "percent_taxable", tcsValue: doc.tcsValue || "",
+          });
+          if (!editId) setDetails({ ...EMPTY_DETAILS, ...carried, salesPerson: doc.salesPerson || "" });
           else {
             setOriginal(doc);
             setInvoiceDate(day(doc.invoiceDate));
@@ -238,6 +246,7 @@ function InvoiceForm({ editId }) {
               dueDate: day(doc.dueDate), challanNumber: doc.challanNumber || "", vehicleNumber: doc.vehicleNumber || "",
               lrNumber: doc.lrNumber || "", lrDate: day(doc.lrDate), dateOfSupply: day(doc.dateOfSupply),
               placeOfSupply: doc.placeOfSupply || "", ewayBillNumber: doc.ewayBillNumber || "",
+              poNumber: doc.poNumber || "", poDate: day(doc.poDate), salesPerson: doc.salesPerson || "",
             });
           }
         }
@@ -288,7 +297,11 @@ function InvoiceForm({ editId }) {
   // ── Totals ─────────────────────────────────────────────────────────────────
   const taxType = buyer ? taxTypeFor(supplier.stateCode, buyer.stateCode, buyer.gstTreatment) : "cgst_sgst";
   const billOfSupply = invoiceType === "bill_of_supply";
-  const totals = computeTotals(lines, { taxType, taxMode, billOfSupply, discountType, discountValue });
+  const charges = chargeList(other);
+  const totals = computeTotals(lines, {
+    taxType, taxMode, billOfSupply, discountType, discountValue, charges,
+    chargesPreference: other.preference, tcsMode: other.tcsEnabled ? other.tcsMode : "", tcsValue: other.tcsValue,
+  });
 
   const alreadyCounted = original && original.buyer?._id === buyerId ? original.balanceAmount || 0 : 0;
   const duesAfter = context ? context.outstanding - alreadyCounted + totals.grandTotal : 0;
@@ -372,6 +385,12 @@ function InvoiceForm({ editId }) {
       lrDate: text(details.lrDate),
       dueDate: text(details.dueDate),
       dateOfSupply: text(details.dateOfSupply),
+      poDate: text(details.poDate),
+      charges,
+      chargesPreference: other.preference,
+      tcsEnabled: other.tcsEnabled,
+      tcsMode: other.tcsMode,
+      tcsValue: Number(other.tcsValue) || 0,
       buyerId: buyer._id,
       validUntil: validUntil || null,
       invoiceDate,
@@ -439,6 +458,8 @@ function InvoiceForm({ editId }) {
       : [["Add: CGST", totals.totalCgst], ["Add: SGST", totals.totalSgst]]),
     ...(totals.totalCess ? [["Add: CESS", totals.totalCess]] : []),
     ["Tax Amount: GST", totals.totalTax],
+    ...totals.charges.map((c) => [`Add: ${chargeName(c)}`, c.taxable]),
+    ...(totals.tcsAmount ? [["Add: TCS", totals.tcsAmount]] : []),
   ];
 
   return (
@@ -630,6 +651,8 @@ function InvoiceForm({ editId }) {
               rows={[
                 ...OTHER_FIELDS.map(([key, label, type]) => [label, type === "date" ? details[key] && shortDate(details[key]) : details[key]]),
                 ["Reverse Charge", details.reverseCharge && "Yes"],
+                ...totals.charges.map((c) => [chargeName(c), money(c.totalAmount)]),
+                ["TCS", totals.tcsAmount > 0 && money(totals.tcsAmount)],
               ]} />
           </Section>
 
@@ -765,14 +788,12 @@ function InvoiceForm({ editId }) {
         </FieldsSheet>
       )}
       {panel?.kind === "other" && (
-        <FieldsSheet title="Other Details" fields={OTHER_FIELDS} values={details} onClose={() => setPanel(null)} onSave={setDetail}>
-          {(form, set) => (
-            <label className="flex items-center justify-between gap-3 px-4 py-4 bg-slate-100 border-b border-slate-200 text-sm font-bold cursor-pointer">
-              Reverse Charge
-              <input type="checkbox" role="switch" className="switch" checked={form.reverseCharge} onChange={(e) => set("reverseCharge", e.target.checked)} />
-            </label>
-          )}
-        </FieldsSheet>
+        <OtherDetailsSheet values={details} other={other} taxType={taxType} billOfSupply={billOfSupply}
+          onClose={() => setPanel(null)}
+          onSave={(values, extra) => {
+            setOther(extra);
+            setDetail(values);
+          }} />
       )}
       {panel?.kind === "bank" && (
         <FieldsSheet title="Bank details for this bill" fields={BANK_FIELDS} values={bank} onClose={() => setPanel(null)}

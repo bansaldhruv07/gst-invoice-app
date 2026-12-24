@@ -28,10 +28,18 @@ test("the form and the server agree on many kinds of line", async () => {
       billOfSupply: n % 11 === 0,
       discountType: pick(["percent", "amount"], n),
       discountValue: pick([0, 1, 3], n),
+      charges: [
+        { key: "freight", amount: pick([0, 150, 99.5], n), gstPercent: pick(server.GST_RATES, n + 1) },
+        { key: "packaging", amount: pick([20, 0, 333.33], n + 2), gstPercent: pick(server.GST_RATES, n + 3) },
+        { key: "other", name: "Cess fee", amount: pick([0, 0, 75], n), gstPercent: 18 },
+      ],
+      chargesPreference: pick(["exclusive", "inclusive", "none"], n),
+      tcsMode: pick(["", "percent_taxable", "percent_total", "amount"], n),
+      tcsValue: pick([0.1, 1, 50], n),
     };
     const mine = computeTotals(lines, options);
     const theirs = server.computeTotals(lines, options);
-    for (const key of ["subTotal", "totalCgst", "totalSgst", "totalIgst", "totalTax", "totalCess", "grandTotal", "roundOff"]) {
+    for (const key of ["subTotal", "totalCgst", "totalSgst", "totalIgst", "totalTax", "totalCess", "grandTotal", "roundOff", "chargesTaxable", "chargesTax", "tcsAmount"]) {
       assert.equal(mine[key], theirs[key], `${key} differs in case ${n}: ${JSON.stringify({ lines, options })}`);
     }
     mine.items.forEach((l, i) => {
