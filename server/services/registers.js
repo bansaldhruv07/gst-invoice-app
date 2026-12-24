@@ -28,7 +28,7 @@ function billRow(doc, party, sign, extra) {
     partyId: party?._id ? String(party._id) : "",
     party: party?.name || "Unknown",
     gstin: party?.gstin || "",
-    taxable: m(doc.subTotal),
+    taxable: m((doc.subTotal || 0) + (doc.chargesTaxable || 0)),
     discount: m(doc.discountAmount),
     cgst: m(doc.totalCgst),
     sgst: m(doc.totalSgst),
@@ -253,7 +253,7 @@ async function outstandingReport(userId) {
     Buyer.find({ user: userId }).select("name gstin mobile openingBalance openingPayments").lean(),
     Seller.find({ user: userId }).select("name gstin mobile openingBalance").lean(),
     Invoice.find({ user: userId, status: { $ne: "cancelled" } })
-      .select("buyer grandTotal paymentHistory.amount").lean(),
+      .select("buyer grandTotal paymentHistory.amount paymentHistory.tdsAmount").lean(),
     CreditNote.find({ user: userId }).select("buyer grandTotal").lean(),
     Purchase.find({ user: userId, status: { $ne: "cancelled" } })
       .select("seller grandTotal paymentHistory.amount").lean(),
@@ -265,7 +265,7 @@ async function outstandingReport(userId) {
     if (!totals.has(key)) totals.set(key, { billed: 0, paid: 0, returns: 0 });
     return totals.get(key);
   };
-  const paidOn = (doc) => sum(doc.paymentHistory || [], (p) => p.amount);
+  const paidOn = (doc) => sum(doc.paymentHistory || [], (p) => p.amount + (p.tdsAmount || 0));
   for (const [list, party] of [[invoices, "buyer"], [purchases, "seller"]]) {
     for (const doc of list) {
       const t = bucket(doc[party]);

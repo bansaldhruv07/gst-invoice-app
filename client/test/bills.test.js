@@ -46,6 +46,21 @@ for (const { id } of TEMPLATES) {
     assert.equal(two.pages, one.pages * 2);
   });
 
+  test(`${id}: freight, TCS and the order details are printed and the page still fits`, () => {
+    const base = sampleInvoice();
+    const freight = { key: "freight", name: "", amount: 100, gstPercent: 18, taxable: 100, gstAmount: 18, cgstAmount: 9, sgstAmount: 9, igstAmount: 0, totalAmount: 118 };
+    const invoice = {
+      ...base, charges: [freight], chargesTaxable: 100, tcsAmount: 50, grandTotal: base.grandTotal + 118 + 50 - 100,
+      discountAmount: 100, poNumber: "PO-4471", salesPerson: "Ravi",
+    };
+    const { pages, text } = draw({ template: id, invoice });
+    assert.equal(pages, 1);
+    assert.match(text, /TCS/);
+    assert.match(text, /Other Charges|Freight/i);
+    assert.ok(text.includes("PO-4471"), "the PO number is printed");
+    assert.ok(text.includes("Ravi"), "the sales person is printed");
+  });
+
   test(`${id}: bill of supply, inter-state sale and a different heading`, () => {
     const base = sampleInvoice();
     const supply = draw({ template: id, invoice: { ...base, invoiceType: "bill_of_supply", consigneeMode: "none", showBankDetails: false } });

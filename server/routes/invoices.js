@@ -8,7 +8,7 @@ const { remember } = require("../middleware/replies");
 const { canCreateInvoice } = require("../middleware/checkPlan");
 const { nextInvoiceNumber, escapeRegex } = require("../services/invoiceNumber");
 const { buildDocument, createNumbered } = require("../services/documents");
-const { refreshBalance, AUTO_PAID_NOTE } = require("../services/balance");
+const { refreshBalance, tdsOf, AUTO_PAID_NOTE } = require("../services/balance");
 const Activity = require("../models/Activity");
 const Quotation = require("../models/Quotation");
 const User = require("../models/User");
@@ -103,11 +103,19 @@ router.get("/stats", remember, route(async (req, res) => {
 }));
 
 // ─── GET /api/invoices ────────────────────────────────────────────────────────
+// Sort choices; the last keys keep the order steady when dates or amounts are equal
+const SORTS = {
+  date_desc: { invoiceDate: -1, createdAt: -1, _id: -1 },
+  date_asc: { invoiceDate: 1, createdAt: 1, _id: 1 },
+  amount_asc: { grandTotal: 1, invoiceDate: -1, _id: -1 },
+  amount_desc: { grandTotal: -1, invoiceDate: -1, _id: -1 },
+};
 router.get("/", route(async (req, res) => {
   const { status, startDate, endDate, search, page = 1, limit = 20 } = req.query;
   const filter = { user: req.user._id };
 
-  if (status && status !== "all") filter.status = status;
+  if (status === "active") filter.status = { $ne: "cancelled" };
+  else if (status && status !== "all") filter.status = status;
   if (req.query.type === "bill_of_supply") filter.invoiceType = "bill_of_supply";
   if (req.query.einvoice === "1") filter.irn = { $nin: ["", null] };
   if (startDate || endDate) {
@@ -123,13 +131,14 @@ router.get("/", route(async (req, res) => {
 
   const pageSize = Math.min(Math.max(Number(limit) || 20, 1), 5000);
   const skip = (Math.max(Number(page) || 1, 1) - 1) * pageSize;
+  const order = (Object.hasOwn(SORTS, req.query.sort) && SORTS[req.query.sort]) || SORTS.date_desc;
   const [total, invoices] = await Promise.all([
     Invoice.countDocuments(filter),
     // The lines and payments are only needed when one invoice is opened
     Invoice.find(filter)
       .select("-signatureUrl -items -paymentHistory")
       .populate("buyer", "name gstin city state")
-      .sort({ createdAt: -1 })
+      .sort(order)
       .skip(skip)
       .limit(pageSize)
       .lean(),
@@ -167,7 +176,7 @@ router.put("/:id", route(async (req, res) => {
   if (invoice.paidAmount > 0 && String(fields.buyer) !== String(invoice.buyer)) {
     throw new BadRequest("Payments are recorded on this invoice, so the buyer cannot be changed");
   }
-  if (fields.grandTotal < invoice.paidAmount) {
+  if (fields.grandTotal < invoice.paidAmount + tdsOf(invoice)) {
     throw new BadRequest("The new total is less than what has already been received");
   }
 
@@ -198,7 +207,7 @@ async function changeStatus(req, status) {
     invoice.status = "cancelled";
   } else {
     if (status === "paid") {
-      const due = round2(invoice.grandTotal - invoice.paidAmount - invoice.creditedAmount);
+      const due = round2(invoice.grandTotal - invoice.paidAmount - tdsOf(invoice) - invoice.creditedAmount);
       if (due > 0) invoice.paymentHistory.push({ amount: due, mode: "other", note: AUTO_PAID_NOTE });
     } else {
       // Undo an earlier "mark as paid"; payments recorded by hand are kept.
@@ -215,7 +224,11 @@ async function changeStatus(req, status) {
 router.post("/:id/payment", route(async (req, res) => {
   const { date, mode, note } = req.body;
   const amount = Number(req.body.amount);
+  const tds = Number(req.body.tdsAmount || 0);
   if (!(amount > 0)) throw new BadRequest("Payment amount must be greater than 0");
+  if (!(tds >= 0) || tds > 1e9) throw new BadRequest("TDS amount is not valid");
+  const account = String(req.body.account || "").trim().slice(0, 120);
+  const accountId = String(req.body.accountId || "").trim().slice(0, 40);
 
   // Two payments recorded at once: the second re-reads the new balance first
   const invoice = await retryOnConflict(async () => {
@@ -223,11 +236,14 @@ router.post("/:id/payment", route(async (req, res) => {
     if (invoice.status === "cancelled") {
       throw new BadRequest("Cannot record payment for a cancelled invoice");
     }
-    if (amount > invoice.balanceAmount + 0.001) {
+    if (amount + tds > invoice.balanceAmount + 0.001) {
       throw new BadRequest("Payment is more than the balance due");
     }
     invoice.paymentHistory.push({
       amount: round2(amount),
+      tdsAmount: round2(tds),
+      account,
+      accountId,
       date: date ? new Date(date) : new Date(),
       mode: mode || "upi",
       note: note || "",

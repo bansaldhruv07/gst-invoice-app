@@ -14,6 +14,8 @@ import PageBar from "../components/mobile/PageBar";
 import { useT } from "../i18n/context";
 import PaymentModal from "../components/PaymentModal";
 import InvoiceMenu from "../components/invoice/InvoiceMenu";
+import SortFilterSheet from "../components/invoice/SortFilterSheet";
+import { DEFAULT_VIEW, STATUS_CHIPS, datesFor } from "../lib/invoiceView";
 import { useCan } from "../context/AuthContext";
 
 const STATUSES = ["all", "unpaid", "partial", "paid", "cancelled"];
@@ -25,6 +27,7 @@ const CHIPS = [
   ["unpaid", "Unpaid", { status: "unpaid" }],
   ["partial", "Partial", { status: "partial" }],
   ["paid", "Paid", { status: "paid" }],
+  ["active", "Active", { status: "active" }],
   ["bill_of_supply", "Bill Of Supply", { type: "bill_of_supply" }],
   ["einvoice", "E-Invoices", { einvoice: "1" }],
   ["cancelled", "Cancelled", { status: "cancelled" }],
@@ -37,7 +40,7 @@ export default function Invoices() {
   const [invoices, setInvoices] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ search: "", chip: "all", startDate: "", endDate: "" });
+  const [filters, setFilters] = useState({ search: "", chip: "all", ...DEFAULT_VIEW });
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -47,18 +50,31 @@ export default function Invoices() {
   const [paying, setPaying] = useState(null);
   const [menu, setMenu] = useState(null);
 
-  const filtered = filters.search || filters.chip !== "all" || filters.startDate || filters.endDate;
+  const { startDate, endDate } = datesFor(filters);
+  const arranged = filters.sort !== DEFAULT_VIEW.sort || filters.period !== "all";
+  const filtered = filters.search || filters.chip !== "all" || filters.period !== "all";
 
   const params = useCallback(
     (extra) => {
       const result = { ...extra, ...CHIPS.find(([key]) => key === filters.chip)[2] };
       if (filters.search) result.search = filters.search;
-      if (filters.startDate) result.startDate = filters.startDate;
-      if (filters.endDate) result.endDate = filters.endDate;
+      if (startDate) result.startDate = startDate;
+      if (endDate) result.endDate = endDate;
+      if (filters.sort !== DEFAULT_VIEW.sort) result.sort = filters.sort;
       return result;
     },
-    [filters],
+    [filters.search, filters.chip, filters.sort, startDate, endDate],
   );
+
+  // The sheet shows the status of the quick chip, when it is one of the status chips
+  const applyView = (view) => {
+    setFilters((f) => ({
+      ...f, sort: view.sort, period: view.period, startDate: view.startDate, endDate: view.endDate,
+      chip: view.status !== "all" ? view.status : STATUS_CHIPS.includes(f.chip) ? "all" : f.chip,
+    }));
+    setPage(1);
+    setShowFilters(false);
+  };
 
   const setFilter = (key, value) => {
     setFilters((f) => ({ ...f, [key]: value }));
@@ -215,30 +231,19 @@ export default function Invoices() {
             onChange={(e) => setFilter("search", e.target.value)} className="input h-11 pl-10" />
         </div>
         <button type="button" onClick={() => setShowFilters((v) => !v)} aria-label="Filters" aria-expanded={showFilters}
-          className={`btn-secondary h-11 w-11 px-0 ${filters.startDate || filters.endDate ? "border-brand-400 text-brand-700" : ""}`}>
+          className={`btn-secondary h-11 w-11 px-0 ${arranged ? "border-brand-400 text-brand-700" : ""}`}>
           <SlidersHorizontal className="w-4 h-4" />
         </button>
-        <button onClick={exportCsv} disabled={exporting} className="btn-secondary h-11 hidden sm:inline-flex">
-          <FileSpreadsheet className="w-4 h-4" strokeWidth={1.75} /> {exporting ? t("Exporting…") : t("Export CSV")}
+        <button onClick={exportCsv} disabled={exporting} aria-label={t("Export CSV")} className="btn-secondary h-11 px-3 sm:px-4">
+          <FileSpreadsheet className="w-4 h-4" strokeWidth={1.75} /> <span className="hidden sm:inline">{exporting ? t("Exporting…") : t("Export CSV")}</span>
         </button>
       </div>
 
       {showFilters && (
-        <div className="card flex flex-wrap items-center gap-2 p-3 animate-rise">
-          <input type="date" aria-label="From date" value={filters.startDate}
-            onChange={(e) => setFilter("startDate", e.target.value)} className="input w-auto" />
-          <span className="text-sm text-slate-500">{t("to")}</span>
-          <input type="date" aria-label="To date" value={filters.endDate}
-            onChange={(e) => setFilter("endDate", e.target.value)} className="input w-auto" />
-          {(filters.startDate || filters.endDate) && (
-            <button type="button" className="btn btn-sm text-brand-700" onClick={() => setFilters((f) => ({ ...f, startDate: "", endDate: "" }))}>
-              {t("Clear dates")}
-            </button>
-          )}
-          <button onClick={exportCsv} disabled={exporting} className="btn-secondary sm:hidden">
-            <FileSpreadsheet className="w-4 h-4" /> {exporting ? "Exporting…" : "Export CSV"}
-          </button>
-        </div>
+        <SortFilterSheet
+          view={{ ...filters, status: STATUS_CHIPS.includes(filters.chip) ? filters.chip : "all" }}
+          onApply={applyView} onClose={() => setShowFilters(false)}
+        />
       )}
 
       <div role="tablist" aria-label="Show" className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0 pb-1">
@@ -379,7 +384,7 @@ export default function Invoices() {
       )}
 
       {paying && (
-        <PaymentModal title="Record payment" endpoint={`/invoices/${paying._id}/payment`} balance={paying.balanceAmount}
+        <PaymentModal title="Record payment" endpoint={`/invoices/${paying._id}/payment`} balance={paying.balanceAmount} invoice={paying}
           onClose={() => setPaying(null)} onSuccess={refresh} />
       )}
       {menu && (

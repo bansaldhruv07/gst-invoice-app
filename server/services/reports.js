@@ -53,7 +53,7 @@ async function loadPeriod(userId, from, to) {
 
 const totalsOf = (docs) => ({
   count: docs.length,
-  taxable: sum(docs, (d) => d.subTotal),
+  taxable: sum(docs, (d) => d.subTotal + (d.chargesTaxable || 0)),
   discount: sum(docs, (d) => d.discountAmount),
   cgst: sum(docs, (d) => d.totalCgst),
   sgst: sum(docs, (d) => d.totalSgst),
@@ -120,7 +120,7 @@ async function summaryReport(userId, from, to) {
   for (const i of invoices) {
     const row = buyerRow(i);
     row.invoices += 1;
-    row.taxable = round2(row.taxable + i.subTotal);
+    row.taxable = round2(row.taxable + i.subTotal + (i.chargesTaxable || 0));
     row.total = round2(row.total + i.grandTotal);
     row.balance = round2(row.balance + i.balanceAmount);
   }
@@ -175,13 +175,18 @@ async function summaryReport(userId, from, to) {
 // Taxable value and tax of a document, grouped by GST rate
 function byRate(doc) {
   const rates = new Map();
-  for (const l of doc.items) {
-    const row = rates.get(l.gstPercent) || { rate: l.gstPercent, taxable: 0, igst: 0, cgst: 0, sgst: 0 };
-    row.taxable = round2(row.taxable + l.taxableAmount);
-    row.igst = round2(row.igst + (l.igstAmount || 0));
-    row.cgst = round2(row.cgst + (l.cgstAmount || 0));
-    row.sgst = round2(row.sgst + (l.sgstAmount || 0));
-    rates.set(l.gstPercent, row);
+  // Freight and other charges are taxed at their own rate, so they join that rate's row
+  const parts = [
+    ...doc.items.map((l) => ({ rate: l.gstPercent, taxable: l.taxableAmount, igst: l.igstAmount, cgst: l.cgstAmount, sgst: l.sgstAmount })),
+    ...(doc.charges || []).map((c) => ({ rate: c.gstPercent, taxable: c.taxable, igst: c.igstAmount, cgst: c.cgstAmount, sgst: c.sgstAmount })),
+  ];
+  for (const l of parts) {
+    const row = rates.get(l.rate) || { rate: l.rate, taxable: 0, igst: 0, cgst: 0, sgst: 0 };
+    row.taxable = round2(row.taxable + l.taxable);
+    row.igst = round2(row.igst + (l.igst || 0));
+    row.cgst = round2(row.cgst + (l.cgst || 0));
+    row.sgst = round2(row.sgst + (l.sgst || 0));
+    rates.set(l.rate, row);
   }
   return [...rates.values()].sort((a, b) => a.rate - b.rate);
 }

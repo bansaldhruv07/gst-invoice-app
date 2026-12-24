@@ -46,6 +46,11 @@ const paymentSchema = new mongoose.Schema({
     default: "upi",
   },
   note: { type: String, default: "" },
+  // Tax the buyer deducted at source (TDS). It settles part of the bill but is not money received.
+  tdsAmount: { type: Number, default: 0, min: 0 },
+  // Where the money went: a saved bank account or "Cash in hand"
+  account: { type: String, default: "", maxlength: 120 },
+  accountId: { type: String, default: "" },
 });
 
 // ─── Main Invoice schema ───────────────────────────────────────────────────────
@@ -123,7 +128,37 @@ const invoiceSchema = new mongoose.Schema(
     totalIgst:     { type: Number, default: 0 },
     totalTax:      { type: Number, default: 0 }, // totalCgst + totalSgst + totalIgst
     totalCess:     { type: Number, default: 0 }, // not part of totalTax (GST)
-    totalAmount:   { type: Number, default: 0 }, // subTotal - discount + totalTax + totalCess
+    // Freight, insurance, loading, packaging and one other charge added to the bill
+    charges: {
+      type: [
+        {
+          _id: false,
+          key: { type: String, enum: ["freight", "insurance", "loading", "packaging", "other"] },
+          name: { type: String, default: "" },
+          amount: { type: Number, default: 0 }, // as entered
+          gstPercent: { type: Number, default: 0 },
+          taxable: { type: Number, default: 0 },
+          gstAmount: { type: Number, default: 0 },
+          cgstAmount: { type: Number, default: 0 },
+          sgstAmount: { type: Number, default: 0 },
+          igstAmount: { type: Number, default: 0 },
+          totalAmount: { type: Number, default: 0 },
+        },
+      ],
+      default: [],
+    },
+    chargesPreference: { type: String, enum: ["exclusive", "inclusive", "none"], default: "exclusive" },
+    chargesTaxable: { type: Number, default: 0 }, // not part of subTotal, which is items only
+    chargesTax: { type: Number, default: 0 },     // included in totalTax and the CGST/SGST/IGST totals
+    // Tax collected at source, added after GST
+    tcsMode: { type: String, enum: ["", "percent_taxable", "percent_total", "amount"], default: "" },
+    tcsValue: { type: Number, default: 0 },
+    tcsAmount: { type: Number, default: 0 },
+    poNumber: { type: String, default: "", maxlength: 60 },
+    poDate: { type: Date, default: null },
+    salesPerson: { type: String, default: "", maxlength: 60 },
+
+    totalAmount:   { type: Number, default: 0 }, // subTotal + chargesTaxable - discount + totalTax + totalCess
     roundOff:      { type: Number, default: 0 }, // difference after rounding
     grandTotal:    { type: Number, default: 0 }, // final rounded total
 

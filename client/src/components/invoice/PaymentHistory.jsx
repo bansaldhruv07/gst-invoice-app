@@ -7,7 +7,7 @@ import { money, shortDate } from "../../lib/format";
 import { useCan } from "../../context/AuthContext";
 
 const MODE_LABELS = {
-  upi: "UPI", bank_transfer: "Bank transfer", cash: "Cash", cheque: "Cheque", card: "Card", other: "Other",
+  upi: "UPI", bank_transfer: "Net Banking", cash: "Cash", cheque: "Cheque", card: "Card", other: "Other",
 };
 
 const Band = ({ children }) => (
@@ -46,9 +46,14 @@ export default function PaymentHistory({ invoice, creditNotes, onChanged }) {
             <li key={p._id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
               <span>
                 <span className="block font-semibold">{MODE_LABELS[p.mode] || p.mode}</span>
-                <span className="block text-slate-500">{shortDate(p.date)}{p.note && ` · ${p.note}`}</span>
+                <span className="block text-slate-500">
+                  {shortDate(p.date)}{p.account && ` · ${p.account}`}{p.note && ` · ${p.note}`}
+                </span>
               </span>
-              <span className="tabular font-bold">{money(p.amount)}</span>
+              <span className="text-right">
+                <span className="block tabular font-bold">{money(p.amount)}</span>
+                {p.tdsAmount > 0 && <span className="block text-xs text-slate-500">+ {money(p.tdsAmount)} TDS</span>}
+              </span>
             </li>
           ))}
         </ul>
