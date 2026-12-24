@@ -59,3 +59,18 @@ test("the HSN finder searches by name, by common words and by code", async () =>
   assert.equal(searchHsn("atta")[0].code, "1101", "the best match comes first");
   assert.equal(searchHsn("zzzzqq").length, 0);
 });
+
+test("screen texts are translated, and a missing one stays in English", async () => {
+  const { translate } = await import("../src/i18n/translate.js");
+  assert.equal(translate("en", "Invoices"), "Invoices");
+  assert.equal(translate("hi", "Invoices"), "इनवॉइस");
+  assert.equal(translate("hi", "A text nobody translated"), "A text nobody translated");
+  assert.equal(translate("hi", "{n} more characters needed.", { n: 3 }), "3 अक्षर और चाहिए।");
+  assert.equal(translate("en", "{plan} plan", { plan: "Pro" }), "Pro plan");
+  // the password tips the meter can show all have a Hindi version
+  const { passwordStrength } = await import("../src/lib/password.js");
+  for (const sample of ["", "abc", "password123", "shopkeeper", "shopkeeper1", "Shop2026kart", "Shop@2026-Kart!", "Shopkeeper@@"]) {
+    const s = passwordStrength(sample);
+    assert.notEqual(translate("hi", s.tip, s.tipVars), s.tip.replace("{n}", s.tipVars?.n), `tip for "${sample}"`);
+  }
+});

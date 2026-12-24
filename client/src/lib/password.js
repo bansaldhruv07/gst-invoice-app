@@ -15,14 +15,18 @@ export const LEVELS = [
 // level 0 = nothing/too short ... 4 = strong; tip says what to do next
 export function passwordStrength(password = "") {
   const value = String(password);
-  if (!value) return { level: 0, empty: true, ...LEVELS[0], tip: "Use at least 8 characters." };
+  if (!value) return { level: 0, empty: true, ...LEVELS[0], tip: "Use at least 8 characters.", tipVars: {} };
   if (value.length < 8) {
-    return { level: 0, ...LEVELS[0], tip: `${8 - value.length} more character${8 - value.length === 1 ? "" : "s"} needed.` };
+    const left = 8 - value.length;
+    return {
+      level: 0, ...LEVELS[0], tipVars: { n: left },
+      tip: left === 1 ? "1 more character needed." : "{n} more characters needed.",
+    };
   }
 
   const lower = value.toLowerCase();
   if (COMMON.some((word) => lower.includes(word)) || /^(.)\1+$/.test(value) || /^(0123|1234|2345|abcd)/.test(lower)) {
-    return { level: 1, ...LEVELS[1], tip: "This is easy to guess. Avoid common words and number runs." };
+    return { level: 1, ...LEVELS[1], tip: "This is easy to guess. Avoid common words and number runs.", tipVars: {} };
   }
 
   const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((re) => re.test(value)).length;
@@ -38,5 +42,5 @@ export function passwordStrength(password = "") {
     : !/[A-Z]/.test(value) || !/[a-z]/.test(value) ? "Mix capital and small letters."
     : !/[^A-Za-z0-9]/.test(value) ? "Add a symbol such as @ or #, or make it longer."
     : "Make it a little longer.";
-  return { level, ...LEVELS[level], tip };
+  return { level, ...LEVELS[level], tip, tipVars: {} };
 }

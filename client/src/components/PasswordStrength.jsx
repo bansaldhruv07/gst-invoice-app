@@ -1,7 +1,9 @@
 // A live "weak / strong" note under a password field.
 import { passwordStrength } from "../lib/password";
+import { useT } from "../i18n/context";
 
 export default function PasswordStrength({ password }) {
+  const t = useT();
   const s = passwordStrength(password);
   return (
     <div className="mt-1.5" aria-live="polite">
@@ -11,9 +13,9 @@ export default function PasswordStrength({ password }) {
         ))}
       </div>
       <p className="mt-1 text-xs text-slate-500">
-        {s.empty ? s.tip : (
+        {s.empty ? t(s.tip) : (
           <>
-            <span className={`font-semibold ${s.text}`}>{s.label}.</span> {s.tip}
+            <span className={`font-semibold ${s.text}`}>{t(s.label)}.</span> {t(s.tip, s.tipVars)}
           </>
         )}
       </p>

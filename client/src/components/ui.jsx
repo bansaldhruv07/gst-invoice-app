@@ -1,3 +1,5 @@
+import { useT } from "../i18n/context";
+
 const STATUS_STYLES = {
   paid: "bg-emerald-50 text-emerald-800 border-emerald-200",
   partial: "bg-amber-50 text-amber-800 border-amber-200",
@@ -8,7 +10,8 @@ const STATUS_STYLES = {
 export const statusStyle = (status) => STATUS_STYLES[status] || STATUS_STYLES.unpaid;
 
 export function StatusBadge({ status }) {
-  return <span className={`badge ${statusStyle(status)}`}>{status}</span>;
+  const t = useT();
+  return <span className={`badge ${statusStyle(status)}`}>{t(status)}</span>;
 }
 
 const TONES = {

@@ -10,6 +10,7 @@ import { SubscriptionProvider } from "./context/SubscriptionContext";
 // Layout
 import { Spinner } from "./components/ui";
 import Layout from "./components/Layout";
+import { LanguageProvider } from "./i18n";
 
 // Each screen's code is fetched when it is first opened, so the first visit
 // downloads only what it shows
@@ -91,6 +92,7 @@ function Home() {
 
 export default function App() {
   return (
+    <LanguageProvider>
     <AuthProvider>
       <SubscriptionProvider>
         <BrowserRouter>
@@ -179,5 +181,6 @@ export default function App() {
         </BrowserRouter>
       </SubscriptionProvider>
     </AuthProvider>
+    </LanguageProvider>
   );
 }

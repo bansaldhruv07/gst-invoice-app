@@ -1,9 +1,10 @@
 // Colourful shortcuts to the main parts of the app, shown on the Overview.
 import { Link } from "react-router-dom";
 import {
-  FileText, ClipboardList, Users, Package, Boxes, ShoppingCart, Wallet, CalendarCheck, BarChart3, ChevronRight, Truck, FileSearch,
+  FileText, ClipboardList, Users, Package, Boxes, ShoppingCart, Wallet, CalendarCheck, BarChart3, ChevronRight, Truck, FileSearch, Settings,
 } from "lucide-react";
 import { useCan } from "../context/AuthContext";
+import { useT } from "../i18n/context";
 
 // [label, small note, link, icon, ability needed, colours]
 const TILES = [
@@ -18,15 +19,17 @@ const TILES = [
   ["Attendance", "Staff and wages", "/attendance", CalendarCheck, "workers", "from-lime-500 to-green-600 shadow-green-200"],
   ["Reports", "Sales, GST, profit", "/reports", BarChart3, "reports", "from-indigo-500 to-indigo-700 shadow-indigo-200"],
   ["HSN Finder", "Codes and GST rates", "/hsn-finder", FileSearch, null, "from-slate-600 to-slate-800 shadow-slate-300"],
+  ["Settings", "Business, bank, bill design", "/settings", Settings, null, "from-blue-700 to-slate-900 shadow-blue-200"],
 ];
 
 export default function QuickNav() {
   const can = useCan();
+  const t = useT();
   const tiles = TILES.filter(([, , , , need]) => !need || can(need));
 
   return (
-    <nav aria-label="Quick navigation">
-      <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 stagger">
+    <nav aria-label={t("Quick navigation")}>
+      <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 stagger">
         {tiles.map(([label, note, to, Icon, , colours]) => (
           <li key={to}>
             <Link to={to}
@@ -36,9 +39,9 @@ export default function QuickNav() {
               <span aria-hidden="true" className="absolute right-6 top-9 h-6 w-6 rounded-full bg-white/10" />
               <Icon aria-hidden="true" className="absolute right-2.5 top-2.5 h-9 w-9 -rotate-12 text-white/90 drop-shadow transition group-hover:rotate-0 group-hover:scale-110" strokeWidth={1.75} />
               <span className="relative min-w-0">
-                <span className="block text-sm font-bold leading-tight">{label}</span>
+                <span className="block text-sm font-bold leading-tight">{t(label)}</span>
                 <span className="mt-0.5 flex items-center gap-0.5 text-[11px] text-white/85">
-                  {note} <ChevronRight className="h-3 w-3 transition group-hover:translate-x-0.5" />
+                  {t(note)} <ChevronRight className="h-3 w-3 transition group-hover:translate-x-0.5" />
                 </span>
               </span>
             </Link>
