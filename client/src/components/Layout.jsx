@@ -29,6 +29,7 @@ const TITLES = [
   [/^\/buyers\/./, "Buyer statement"],
   [/^\/sellers\/./, "Seller statement"],
   [/^\/stock$/, "Stock"],
+  [/^\/hsn-finder$/, "HSN / SAC finder"],
   [/^\/expenses$/, "Expenses"],
   [/^\/reports$/, "Reports"],
   [/^\/invoices\/./, "Invoice"],

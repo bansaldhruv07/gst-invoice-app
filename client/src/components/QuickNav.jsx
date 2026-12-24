@@ -1,7 +1,7 @@
 // Colourful shortcuts to the main parts of the app, shown on the Overview.
 import { Link } from "react-router-dom";
 import {
-  FileText, ClipboardList, Users, Package, Boxes, ShoppingCart, Wallet, CalendarCheck, BarChart3, ChevronRight, Truck,
+  FileText, ClipboardList, Users, Package, Boxes, ShoppingCart, Wallet, CalendarCheck, BarChart3, ChevronRight, Truck, FileSearch,
 } from "lucide-react";
 import { useCan } from "../context/AuthContext";
 
@@ -17,6 +17,7 @@ const TILES = [
   ["Expenses", "Rent, power, travel", "/expenses", Wallet, "expenses", "from-pink-400 to-fuchsia-600 shadow-pink-200"],
   ["Attendance", "Staff and wages", "/attendance", CalendarCheck, "workers", "from-lime-500 to-green-600 shadow-green-200"],
   ["Reports", "Sales, GST, profit", "/reports", BarChart3, "reports", "from-indigo-500 to-indigo-700 shadow-indigo-200"],
+  ["HSN Finder", "Codes and GST rates", "/hsn-finder", FileSearch, null, "from-slate-600 to-slate-800 shadow-slate-300"],
 ];
 
 export default function QuickNav() {

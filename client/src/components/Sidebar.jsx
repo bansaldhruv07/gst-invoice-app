@@ -17,6 +17,7 @@ import {
   BarChart3,
   UserCog,
   CalendarCheck,
+  FileSearch,
   Plus,
 } from "lucide-react";
 import { Logo, Spark, Wordmark } from "./Logo";
@@ -46,6 +47,7 @@ const NAV = [
     items: [
       { label: "Products", icon: Package, to: "/items" },
       { label: "Stock", icon: Boxes, to: "/stock", need: "stock" },
+      { label: "HSN / SAC finder", icon: FileSearch, to: "/hsn-finder" },
     ],
   },
   {

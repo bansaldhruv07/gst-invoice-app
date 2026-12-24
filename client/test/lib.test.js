@@ -46,3 +46,16 @@ test("password strength follows what is typed", async () => {
   assert.equal(passwordStrength("Shop@2026-Kart!").label, "Strong");
   assert.match(passwordStrength("shopkeeper").tip, /number/i);
 });
+
+test("the HSN finder searches by name, by common words and by code", async () => {
+  const { searchHsn, HSN_LIST } = await import("../src/lib/hsn.js");
+  const { GST_RATES } = await import("../src/lib/units.js");
+  assert.ok(HSN_LIST.every((row) => GST_RATES.includes(row.rate)), "every rate is one the app can bill");
+  assert.ok(searchHsn("cement").some((row) => row.code === "2523"));
+  assert.ok(searchHsn("atta").some((row) => row.code === "1101"), "everyday names work");
+  assert.ok(searchHsn("mobile").some((row) => row.code === "8517"));
+  assert.ok(searchHsn("8517").every((row) => row.code.startsWith("8517")));
+  assert.ok(searchHsn("repair", "service").every((row) => row.kind === "service"));
+  assert.equal(searchHsn("atta")[0].code, "1101", "the best match comes first");
+  assert.equal(searchHsn("zzzzqq").length, 0);
+});

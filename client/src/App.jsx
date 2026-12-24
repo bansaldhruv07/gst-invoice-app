@@ -17,6 +17,7 @@ const Team = lazy(() => import("./pages/Team"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Pricing = lazy(() => import("./pages/Pricing"));
+const HsnFinderPage = lazy(() => import("./pages/HsnFinderPage"));
 const Login = lazy(() => import("./pages/Login"));
 const Landing = lazy(() => import("./pages/Landing"));
 const AssistantPage = lazy(() => import("./pages/AssistantPage"));
@@ -153,6 +154,7 @@ export default function App() {
               <Route path="buyers" element={<Contacts key="buyers" kind="buyers" />} />
               <Route path="buyers/:id" element={<Ledger key="buyer" kind="buyer" />} />
               <Route path="items" element={<Products />} />
+              <Route path="hsn-finder" element={<HsnFinderPage />} />
               <Route path="stock" element={<Allow ability="stock"><Stock /></Allow>} />
               <Route path="expenses" element={<Allow ability="expenses"><Expenses /></Allow>} />
               <Route path="reports" element={<Allow ability="reports"><Reports /></Allow>} />
