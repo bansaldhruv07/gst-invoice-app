@@ -46,7 +46,7 @@ export default function BuyerPicker({ startNew, onSelect, onClose, onLimit }) {
         title="Select buyer"
         onClose={onClose}
         action={can("addBuyer") && (
-          <button type="button" onClick={() => setEditing({})} className="btn-secondary btn-sm">
+          <button type="button" onClick={() => setEditing({})} className="btn-primary btn-sm">
             <Plus className="w-3.5 h-3.5" /> Add New
           </button>
         )}

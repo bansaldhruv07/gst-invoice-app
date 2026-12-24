@@ -4,9 +4,11 @@ import { useAuth } from "../context/AuthContext";
 import toast from "react-hot-toast";
 import { Eye, EyeOff } from "lucide-react";
 import AuthShell from "../components/AuthShell";
+import { useT } from "../i18n/context";
 import { startPage } from "../lib/startPage";
 
 export default function Login() {
+  const t = useT();
   const navigate = useNavigate();
   const { login } = useAuth();
 
@@ -39,27 +41,27 @@ export default function Login() {
 
   return (
     <AuthShell
-      title="Sign in"
+      title={t("Sign in")}
       subtitle={
         <>
-          New here?{" "}
+          {t("New here?")}{" "}
           <Link to="/register" className="text-brand-700 font-medium hover:underline">
-            Create an account
+            {t("Create an account")}
           </Link>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="email" className="label">Email or mobile number</label>
+          <label htmlFor="email" className="label">{t("Email or mobile number")}</label>
           <input id="email" type="text" name="email" autoComplete="username" autoCapitalize="none" spellCheck="false" required
             placeholder="name@example.com or 98765 43210" value={form.email} onChange={handleChange} className="input h-10" />
         </div>
         <div>
           <div className="flex items-baseline justify-between gap-3">
-            <label htmlFor="password" className="label">Password</label>
+            <label htmlFor="password" className="label">{t("Password")}</label>
             <Link to="/forgot-password" className="mb-1 text-sm font-medium text-brand-700 hover:underline">
-              Forgot password?
+              {t("Forgot password?")}
             </Link>
           </div>
           <div className="relative">
@@ -74,7 +76,7 @@ export default function Login() {
           </div>
         </div>
         <button type="submit" disabled={loading} className="btn-primary w-full h-10">
-          {loading ? "Signing in…" : "Sign in"}
+          {loading ? t("Signing in…") : t("Sign in")}
         </button>
       </form>
     </AuthShell>

@@ -4,7 +4,9 @@ import { useAuth } from "../context/AuthContext";
 import toast from "react-hot-toast";
 import { Eye, EyeOff } from "lucide-react";
 import AuthShell from "../components/AuthShell";
+import { useT } from "../i18n/context";
 import FieldInput from "../components/FieldInput";
+import PasswordStrength from "../components/PasswordStrength";
 import { startPage } from "../lib/startPage";
 
 const FIELDS = [
@@ -16,6 +18,7 @@ const FIELDS = [
 const isMobile = (value) => /^(\+?91|0)?[6-9]\d{9}$/.test(value.replace(/[\s()-]/g, ""));
 
 export default function Register() {
+  const t = useT();
   const navigate = useNavigate();
   const { register } = useAuth();
 
@@ -63,12 +66,12 @@ export default function Register() {
 
   return (
     <AuthShell
-      title="Create your account"
+      title={t("Create your account")}
       subtitle={
         <>
-          Already registered?{" "}
+          {t("Already registered?")}{" "}
           <Link to="/login" className="text-brand-700 font-medium hover:underline">
-            Sign in
+            {t("Sign in")}
           </Link>
         </>
       }
@@ -76,7 +79,7 @@ export default function Register() {
       <form onSubmit={handleSubmit} className="space-y-4">
         {FIELDS.map(({ label, note, optional, kind, ...f }) => (
           <div key={f.name}>
-            <label htmlFor={f.name} className="label">{label}</label>
+            <label htmlFor={f.name} className="label">{t(label)}</label>
             {kind ? (
               <FieldInput kind={kind} id={f.name} {...f} required={!optional} value={form[f.name]}
                 onChange={(value) => setForm((old) => ({ ...old, [f.name]: value }))} className="input h-10" />
@@ -87,7 +90,7 @@ export default function Register() {
           </div>
         ))}
         <div>
-          <label htmlFor="password" className="label">Password</label>
+          <label htmlFor="password" className="label">{t("Password")}</label>
           <div className="relative">
             <input id="password" name="password" type={passwordType} autoComplete="new-password"
               required minLength={8} value={form.password} onChange={handleChange} className="input h-10 pr-10" />
@@ -97,15 +100,15 @@ export default function Register() {
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          <p className="mt-1 text-xs text-slate-500">At least 8 characters.</p>
+          <PasswordStrength password={form.password} />
         </div>
         <div>
-          <label htmlFor="confirmPassword" className="label">Confirm password</label>
+          <label htmlFor="confirmPassword" className="label">{t("Confirm password")}</label>
           <input id="confirmPassword" name="confirmPassword" type={passwordType} autoComplete="new-password"
             required value={form.confirmPassword} onChange={handleChange} className="input h-10" />
         </div>
         <button type="submit" disabled={loading} className="btn-primary w-full h-10">
-          {loading ? "Creating account…" : "Create account"}
+          {loading ? t("Creating account…") : t("Create account")}
         </button>
       </form>
     </AuthShell>

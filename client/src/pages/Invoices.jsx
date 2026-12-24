@@ -11,6 +11,7 @@ import { downloadCsv } from "../lib/csv";
 import { downloadInvoicePdf } from "../lib/invoicePdf";
 import { Spinner, EmptyState, Stats, StatusBadge, statusStyle } from "../components/ui";
 import PageBar from "../components/mobile/PageBar";
+import { useT } from "../i18n/context";
 import PaymentModal from "../components/PaymentModal";
 import InvoiceMenu from "../components/invoice/InvoiceMenu";
 import { useCan } from "../context/AuthContext";
@@ -31,6 +32,7 @@ const CHIPS = [
 
 export default function Invoices() {
   const can = useCan();
+  const t = useT();
   const navigate = useNavigate();
   const [invoices, setInvoices] = useState([]);
   const [stats, setStats] = useState(null);
@@ -188,9 +190,9 @@ export default function Invoices() {
   return (
     <div className="max-w-6xl mx-auto space-y-4">
       {/* The app opens here, so phones get the main menu rather than a back arrow */}
-      <PageBar title="Invoices" menu>
+      <PageBar title={t("Invoices")} menu>
         {can("createInvoice") && (
-          <Link to="/invoices/create" className="btn-primary btn-sm"><Plus className="w-3.5 h-3.5" /> New invoice</Link>
+          <Link to="/invoices/create" className="btn-primary btn-sm"><Plus className="w-3.5 h-3.5" /> {t("New invoice")}</Link>
         )}
       </PageBar>
 
@@ -198,9 +200,9 @@ export default function Invoices() {
         <div className="hidden md:block">
           <Stats
             items={[
-              { label: "Billed", value: rupees(stats.totalAmount), icon: FileText },
-              { label: "Received", value: rupees(stats.totalPaid), icon: ArrowDownLeft, tone: "green" },
-              { label: "Outstanding", value: rupees(stats.totalBalance), icon: Clock, tone: "amber" },
+              { label: t("Billed"), value: rupees(stats.totalAmount), icon: FileText },
+              { label: t("Received"), value: rupees(stats.totalPaid), icon: ArrowDownLeft, tone: "green" },
+              { label: t("Outstanding"), value: rupees(stats.totalBalance), icon: Clock, tone: "amber" },
             ]}
           />
         </div>
@@ -209,7 +211,7 @@ export default function Invoices() {
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input type="search" placeholder="Buyer or invoice number" aria-label="Search invoices" value={filters.search}
+          <input type="search" placeholder={t("Buyer or invoice number")} aria-label={t("Search")} value={filters.search}
             onChange={(e) => setFilter("search", e.target.value)} className="input h-11 pl-10" />
         </div>
         <button type="button" onClick={() => setShowFilters((v) => !v)} aria-label="Filters" aria-expanded={showFilters}
@@ -217,7 +219,7 @@ export default function Invoices() {
           <SlidersHorizontal className="w-4 h-4" />
         </button>
         <button onClick={exportCsv} disabled={exporting} className="btn-secondary h-11 hidden sm:inline-flex">
-          <FileSpreadsheet className="w-4 h-4" strokeWidth={1.75} /> {exporting ? "Exporting…" : "Export CSV"}
+          <FileSpreadsheet className="w-4 h-4" strokeWidth={1.75} /> {exporting ? t("Exporting…") : t("Export CSV")}
         </button>
       </div>
 
@@ -225,12 +227,12 @@ export default function Invoices() {
         <div className="card flex flex-wrap items-center gap-2 p-3 animate-rise">
           <input type="date" aria-label="From date" value={filters.startDate}
             onChange={(e) => setFilter("startDate", e.target.value)} className="input w-auto" />
-          <span className="text-sm text-slate-500">to</span>
+          <span className="text-sm text-slate-500">{t("to")}</span>
           <input type="date" aria-label="To date" value={filters.endDate}
             onChange={(e) => setFilter("endDate", e.target.value)} className="input w-auto" />
           {(filters.startDate || filters.endDate) && (
             <button type="button" className="btn btn-sm text-brand-700" onClick={() => setFilters((f) => ({ ...f, startDate: "", endDate: "" }))}>
-              Clear dates
+              {t("Clear dates")}
             </button>
           )}
           <button onClick={exportCsv} disabled={exporting} className="btn-secondary sm:hidden">
@@ -245,7 +247,7 @@ export default function Invoices() {
             className={`flex-shrink-0 h-9 px-4 rounded-full text-sm font-bold transition ${
               filters.chip === key ? "bg-brand-600 text-white shadow-glow" : "bg-white text-slate-600 border border-slate-200 hover:border-brand-300"
             }`}>
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -255,9 +257,9 @@ export default function Invoices() {
       ) : invoices.length === 0 ? (
         <div className="card">
           <EmptyState
-            title={filtered ? "No invoices match these filters" : "No invoices yet"}
-            hint={filtered ? "Change the search, status or dates." : "Your invoices will be listed here."}
-            action={!filtered && can("createInvoice") && <Link to="/invoices/create" className="btn-primary">Create your first invoice</Link>}
+            title={filtered ? t("No invoices match these filters") : t("No invoices yet")}
+            hint={filtered ? t("Change the search, status or dates.") : t("Your invoices will be listed here.")}
+            action={!filtered && can("createInvoice") && <Link to="/invoices/create" className="btn-primary">{t("Create your first invoice")}</Link>}
           />
         </div>
       ) : (
@@ -282,10 +284,10 @@ export default function Invoices() {
                 <div className="mt-3 flex items-center justify-between border-t border-slate-150 py-1">
                   {payable(inv) ? (
                     <button type="button" onClick={() => setPaying(inv)} className="flex items-center gap-2 py-2 text-sm font-bold text-brand-700">
-                      <IndianRupee className="w-4 h-4" /> Record Payment
+                      <IndianRupee className="w-4 h-4" /> {t("Record payment")}
                     </button>
                   ) : (
-                    <span className="py-2 text-sm text-slate-400">{inv.status === "cancelled" ? "Cancelled" : inv.balanceAmount > 0 ? `${money(inv.balanceAmount)} due` : "Settled"}</span>
+                    <span className="py-2 text-sm text-slate-400">{inv.status === "cancelled" ? t("Cancelled") : inv.balanceAmount > 0 ? `${money(inv.balanceAmount)} ${t("due")}` : t("Settled")}</span>
                   )}
                   <button type="button" onClick={() => openMenu(inv._id)} aria-label={`More for ${inv.invoiceNumber}`} className="p-2 -mr-2 rounded-lg text-slate-600 hover:bg-slate-100">
                     <MoreVertical className="w-5 h-5" />
@@ -300,13 +302,13 @@ export default function Invoices() {
               <table className="w-full">
                 <thead>
                   <tr>
-                    <th className="th">Invoice</th>
-                    <th className="th">Date</th>
-                    <th className="th">Buyer</th>
-                    <th className="th hidden lg:table-cell">Due</th>
-                    <th className="th text-right">Amount</th>
-                    <th className="th">Status</th>
-                    <th className="th text-right">Actions</th>
+                    <th className="th">{t("Invoice")}</th>
+                    <th className="th">{t("Date")}</th>
+                    <th className="th">{t("Buyer")}</th>
+                    <th className="th hidden lg:table-cell">{t("Due")}</th>
+                    <th className="th text-right">{t("Amount")}</th>
+                    <th className="th">{t("Status")}</th>
+                    <th className="th text-right">{t("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -331,14 +333,14 @@ export default function Invoices() {
                         <select aria-label={`Status of ${inv.invoiceNumber}`} value={inv.status}
                           onChange={(e) => changeStatus(inv._id, e.target.value)} disabled={!can("editInvoice")}
                           className={`badge pr-6 ${statusStyle(inv.status)}`}>
-                          {STATUSES.slice(1).map((s) => <option key={s} value={s}>{s}</option>)}
+                          {STATUSES.slice(1).map((s) => <option key={s} value={s}>{t(s)}</option>)}
                         </select>
                       </td>
                       <td className="td" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-1">
                           {payable(inv) && (
-                            <button onClick={() => setPaying(inv)} title="Record Payment" aria-label={`Record payment for ${inv.invoiceNumber}`} className="btn-secondary btn-sm">
-                              <IndianRupee className="w-3.5 h-3.5" />
+                            <button onClick={() => setPaying(inv)} title="Record payment" aria-label={`Record payment for ${inv.invoiceNumber}`} className="btn-secondary btn-sm whitespace-nowrap">
+                              <IndianRupee className="w-3.5 h-3.5" /> {t("Record payment")}
                             </button>
                           )}
                           <button onClick={() => download(inv._id)} disabled={downloading === inv._id} title="Download PDF"

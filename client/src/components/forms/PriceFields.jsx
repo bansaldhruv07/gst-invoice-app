@@ -1,10 +1,15 @@
 // Price, discount, tax and CESS, worked out as you type. Used by the product
 // form and by a line on a bill.
+import { lazy, Suspense, useState } from "react";
+import { Search } from "lucide-react";
 import { Cells, Cell, TotalRow } from "../mobile/Rows";
 import { calculateLine } from "../../lib/gst";
 import { UNITS, UNIT_LABELS, GST_RATES } from "../../lib/units";
 import { money } from "../../lib/format";
 import FieldInput from "../FieldInput";
+
+// Loaded when first opened, so the list of codes is not part of the main download
+const HsnSheet = lazy(() => import("../HsnSheet"));
 
 const KINDS = [
   ["percent", "(% Percent wise)"],
@@ -31,7 +36,7 @@ function ValueWithKind({ label, form, set, valueKey, kindKey, disabled }) {
   );
 }
 
-export default function PriceFields({ form, set, priceKey, priceLabel, quantityKey, billOfSupply, priceExtra, requireQuantity }) {
+export default function PriceFields({ form, set, priceKey, priceLabel, quantityKey, billOfSupply, priceExtra, requireQuantity, focusQuantity }) {
   const line = calculateLine(
     { ...form, rate: form[priceKey], quantity: form[quantityKey] },
     "cgst_sgst",
@@ -39,6 +44,15 @@ export default function PriceFields({ form, set, priceKey, priceLabel, quantityK
     billOfSupply,
   );
   const inclusive = (form.taxMode || "exclusive") === "inclusive";
+  const [finding, setFinding] = useState(false);
+
+  // Fills the code, the usual rate and (if empty) the description
+  const useCode = (row) => {
+    set("hsn", row.code);
+    if (GST_RATES.includes(row.rate)) set("gstPercent", row.rate);
+    if (!String(form.description || "").trim() && "description" in form) set("description", row.name);
+    setFinding(false);
+  };
   const input = (key, props) => (
     <input className="cell-input" value={form[key] ?? ""} onChange={(e) => set(key, e.target.value)} {...props} />
   );
@@ -47,9 +61,17 @@ export default function PriceFields({ form, set, priceKey, priceLabel, quantityK
     <>
       <Cells>
         <Cell label="Quantity">
-          {input(quantityKey, { type: "number", min: "0", step: "0.001", inputMode: "decimal", required: requireQuantity })}
+          {input(quantityKey, {
+            type: "number", min: "0", step: "0.001", inputMode: "decimal", required: requireQuantity,
+            ...(focusQuantity ? { autoFocus: true, placeholder: "0", onFocus: (e) => e.target.select() } : {}),
+          })}
         </Cell>
-        <Cell label="HSN / SAC code"><FieldInput kind="hsn" className="cell-input" value={form.hsn ?? ""} onChange={(v) => set("hsn", v)} /></Cell>
+        <Cell label="HSN / SAC code">
+          <FieldInput kind="hsn" className="cell-input" value={form.hsn ?? ""} onChange={(v) => set("hsn", v)} />
+          <button type="button" onClick={() => setFinding(true)} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
+            <Search className="h-3 w-3" /> Find code and GST rate
+          </button>
+        </Cell>
         <Cell label={priceLabel} note={priceExtra}>
           {input(priceKey, { type: "number", min: "0", step: "0.001", inputMode: "decimal" })}
         </Cell>
@@ -85,6 +107,11 @@ export default function PriceFields({ form, set, priceKey, priceLabel, quantityK
         <ValueWithKind label="CESS" form={form} set={set} valueKey="cessValue" kindKey="cessType" disabled={billOfSupply} />
       </Cells>
       <TotalRow label="Total Amount" value={money(line.totalAmount)} />
+      {finding && (
+        <Suspense fallback={null}>
+          <HsnSheet initial={form.name || ""} onPick={useCode} onClose={() => setFinding(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

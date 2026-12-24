@@ -11,10 +11,12 @@ import { useAssistant } from "../context/AssistantContext";
 import { money, rupees, shortDate, whatsappReminder } from "../lib/format";
 import { EmptyState } from "../components/ui";
 import TrendChart from "../components/TrendChart";
+import QuickNav from "../components/QuickNav";
 import { Spark } from "../components/Logo";
 import { useCountUp } from "../hooks/motion";
 import { ASSISTANT_NAME } from "../lib/assistant";
 import { SHOW_ASSISTANT } from "../lib/flags";
+import { useT } from "../i18n/context";
 
 const SEVERITY = {
   high: { dot: "bg-red-600", ring: "bg-red-50", label: "Urgent" },
@@ -102,6 +104,7 @@ const QUICK = [
 // The greeting with the things done most often
 function Welcome() {
   const { user } = useAuth();
+  const t = useT();
   const can = useCan();
   const actions = QUICK.filter(([, , , need]) => can(need));
   return (
@@ -110,10 +113,10 @@ function Welcome() {
       <div aria-hidden="true" className="absolute -bottom-24 right-1/3 w-56 h-56 rounded-full bg-brand-300/30 blur-3xl animate-float [animation-delay:2s]" />
       <div className="relative">
         <h2 className="text-2xl sm:text-3xl font-bold">
-          {greeting()}, {user?.name?.split(" ")[0]}
+          {t(greeting())}, {user?.name?.split(" ")[0]}
         </h2>
         <p className="mt-1 text-brand-100">
-          {actions.length ? "What would you like to do?" : "Here is how the business is doing."}
+          {actions.length ? t("What would you like to do?") : t("Here is how the business is doing.")}
         </p>
         <div className="mt-4 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
           {actions.map(([label, to, Icon], i) => (
@@ -121,7 +124,7 @@ function Welcome() {
               className={`flex items-center gap-2 h-11 px-4 rounded-xl text-sm font-bold transition hover:-translate-y-0.5 ${
                 i === 0 ? "bg-white text-brand-700 shadow-lg" : "bg-white/15 border border-white/20 hover:bg-white hover:text-brand-700"
               }`}>
-              <Icon className="w-4 h-4 flex-shrink-0" /> {label}
+              <Icon className="w-4 h-4 flex-shrink-0" /> {t(label)}
             </Link>
           ))}
         </div>
@@ -132,10 +135,11 @@ function Welcome() {
 
 function Figure({ label, value, note, icon: Icon, accent, to, tone = "" }) {
   const shown = useCountUp(value);
+  const t = useT();
   return (
     <Link to={to} className="card card-lift group p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold text-slate-500">{label}</p>
+        <p className="text-xs font-semibold text-slate-500">{t(label)}</p>
         <span className={`grid place-items-center w-9 h-9 rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ${accent}`}>
           <Icon className="w-4 h-4" strokeWidth={2.4} />
         </span>
@@ -190,6 +194,7 @@ function Loading() {
 }
 
 export default function Overview() {
+  const t = useT();
   const { business } = useBusiness();
   const { messages } = useAssistant();
   const can = useCan();
@@ -228,6 +233,8 @@ export default function Overview() {
   return (
     <div className="max-w-6xl mx-auto space-y-5">
       {SHOW_ASSISTANT ? <AskBar /> : <Welcome />}
+
+      <QuickNav />
 
       <section className={`grid grid-cols-1 sm:grid-cols-2 gap-4 stagger ${restricted ? "" : "lg:grid-cols-4"}`}>
         <Figure
@@ -268,7 +275,7 @@ export default function Overview() {
       <div className="flex flex-wrap gap-2">
         {SHORTCUTS.filter(([, , , need]) => can(need)).map(([label, to, Icon]) => (
           <Link key={to} to={to} className="btn-secondary btn-sm">
-            <Icon className="w-3.5 h-3.5" /> {label}
+            <Icon className="w-3.5 h-3.5" /> {t(label)}
           </Link>
         ))}
         {openQuotations.count > 0 && (

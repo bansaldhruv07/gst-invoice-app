@@ -204,6 +204,7 @@ const PROFILE_FIELDS = {
   bankAccount: "supplierBankAccount",
   bankIfsc: "supplierBankIfsc",
   bankBranch: "supplierBankBranch",
+  bankHolder: "supplierBankHolder",
   stateCode: "supplierStateCode",
   logoUrl: "logoUrl",
   signatureUrl: "supplierSignatureUrl",
@@ -214,6 +215,9 @@ const PROFILE_FIELDS = {
   template: "billTemplate",
   color: "billColor",
 };
+
+// Changed through /api/bank-accounts, never through the profile
+const BANK_KEYS = ["bankName", "bankAccount", "bankIfsc", "bankBranch", "bankHolder"];
 
 // Pictures are kept inside the record, or linked from a web address
 const IMAGE = /^(https?:\/\/|data:image\/(png|jpe?g|webp|gif);base64,)/i;
@@ -249,8 +253,11 @@ router.put("/supplier-info", protect, route(async (req, res) => {
 
   // Only fields present in the request are changed
   for (const [key, field] of Object.entries(PROFILE_FIELDS)) {
-    if (req.body[key] === undefined) continue;
+    if (req.body[key] === undefined || BANK_KEYS.includes(key)) continue;
     user[field] = req.body[key];
+  }
+  if (req.body.state !== undefined && !String(req.body.state || "").trim()) {
+    throw new BadRequest("Choose the state of your business");
   }
   if (user.invoicePrefix && !/^[A-Z0-9-]{1,5}$/.test(user.invoicePrefix)) {
     throw new BadRequest("Invoice prefix can use up to 5 letters, numbers or hyphens");

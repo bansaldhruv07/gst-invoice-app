@@ -39,7 +39,7 @@ export default function ProductPicker({ onSelect, onClose, onLimit }) {
         title="Select Product / Service"
         onClose={onClose}
         action={can("addItem") && (
-          <button type="button" onClick={() => setEditing({ name: custom })} className="btn-secondary btn-sm">
+          <button type="button" onClick={() => setEditing({ name: custom })} className="btn-primary btn-sm">
             <Plus className="w-3.5 h-3.5" /> Add New
           </button>
         )}

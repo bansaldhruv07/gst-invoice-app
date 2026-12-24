@@ -10,6 +10,7 @@ import { SubscriptionProvider } from "./context/SubscriptionContext";
 // Layout
 import { Spinner } from "./components/ui";
 import Layout from "./components/Layout";
+import { LanguageProvider } from "./i18n";
 
 // Each screen's code is fetched when it is first opened, so the first visit
 // downloads only what it shows
@@ -17,6 +18,7 @@ const Team = lazy(() => import("./pages/Team"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Pricing = lazy(() => import("./pages/Pricing"));
+const HsnFinderPage = lazy(() => import("./pages/HsnFinderPage"));
 const Login = lazy(() => import("./pages/Login"));
 const Landing = lazy(() => import("./pages/Landing"));
 const AssistantPage = lazy(() => import("./pages/AssistantPage"));
@@ -90,6 +92,7 @@ function Home() {
 
 export default function App() {
   return (
+    <LanguageProvider>
     <AuthProvider>
       <SubscriptionProvider>
         <BrowserRouter>
@@ -153,6 +156,7 @@ export default function App() {
               <Route path="buyers" element={<Contacts key="buyers" kind="buyers" />} />
               <Route path="buyers/:id" element={<Ledger key="buyer" kind="buyer" />} />
               <Route path="items" element={<Products />} />
+              <Route path="hsn-finder" element={<HsnFinderPage />} />
               <Route path="stock" element={<Allow ability="stock"><Stock /></Allow>} />
               <Route path="expenses" element={<Allow ability="expenses"><Expenses /></Allow>} />
               <Route path="reports" element={<Allow ability="reports"><Reports /></Allow>} />
@@ -177,5 +181,6 @@ export default function App() {
         </BrowserRouter>
       </SubscriptionProvider>
     </AuthProvider>
+    </LanguageProvider>
   );
 }

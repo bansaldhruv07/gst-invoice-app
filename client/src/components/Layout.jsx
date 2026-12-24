@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { Outlet, useLocation, Link } from "react-router-dom";
-import { Menu, Plus, Search } from "lucide-react";
+import { Crown, Menu, Plus, Search } from "lucide-react";
 import CommandPalette from "./CommandPalette";
 import Sidebar from "./Sidebar";
 import Assistant from "./Assistant";
@@ -10,6 +10,8 @@ import { AssistantProvider, useAssistant } from "../context/AssistantContext";
 import { useSubscription } from "../context/SubscriptionContext";
 import { ASSISTANT_NAME } from "../lib/assistant";
 import { useCan } from "../context/AuthContext";
+import { useT } from "../i18n/context";
+import { LanguageSwitcher } from "../i18n";
 import { SHOW_ASSISTANT } from "../lib/flags";
 import { MenuContext } from "./mobile/menu";
 import { Spinner } from "./ui";
@@ -29,6 +31,7 @@ const TITLES = [
   [/^\/buyers\/./, "Buyer statement"],
   [/^\/sellers\/./, "Seller statement"],
   [/^\/stock$/, "Stock"],
+  [/^\/hsn-finder$/, "HSN / SAC finder"],
   [/^\/expenses$/, "Expenses"],
   [/^\/reports$/, "Reports"],
   [/^\/invoices\/./, "Invoice"],
@@ -47,6 +50,7 @@ function Shell() {
   const subscription = useSubscription();
   const { open: assistantOpen, setOpen: setAssistantOpen } = useAssistant();
   const can = useCan();
+  const t = useT();
   const [navOpen, setNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
@@ -73,7 +77,7 @@ function Shell() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const title = TITLES.find(([pattern]) => pattern.test(pathname))?.[1] || "";
+  const title = t(TITLES.find(([pattern]) => pattern.test(pathname))?.[1] || "");
   const planName = subscription?.plan?.displayName;
   const writing = /\/(create|edit)$/.test(pathname);
   const onAssistant = pathname === "/assistant";
@@ -111,27 +115,38 @@ function Shell() {
                 to="/settings"
                 className="hidden md:flex items-center gap-2.5 mr-2 pr-4 border-r border-slate-200 transition hover:opacity-70"
               >
-                {business.logoUrl && (
-                  <img src={business.logoUrl} alt="" className="w-9 h-9 object-contain" />
+                {business.logoUrl ? (
+                  <img src={business.logoUrl} alt="" className="w-9 h-9 rounded-full border border-slate-200 object-cover" />
+                ) : (
+                  <span aria-hidden="true" className="grid w-9 h-9 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
+                    {(business.name || "?").trim().charAt(0).toUpperCase()}
+                  </span>
                 )}
                 <span className="text-right leading-tight">
                   <span className="block text-sm font-bold max-w-[16rem] truncate">
-                    {business.name || "Set up your business"}
+                    {business.name || t("Set up your business")}
                   </span>
                   <span className="block text-xs text-slate-500">
-                    {[business.gstin, planName && `${planName} plan`].filter(Boolean).join(" · ")}
+                    {[business.gstin, planName && t("{plan} plan", { plan: planName })].filter(Boolean).join(" · ")}
                   </span>
                 </span>
               </Link>
             )}
-            <button onClick={() => setSearchOpen(true)} className="btn-secondary" title="Search (Ctrl+K)" aria-label="Search">
+            {can("plans") && subscription && !subscription.loading && subscription.plan?.name !== "growth" && (
+              <Link to="/pricing" className="btn-amber" title="See the plans and upgrade">
+                <Crown className="w-4 h-4" />
+                <span>{t(subscription.plan?.name === "starter" ? "Get Pro" : "Buy Pro")}</span>
+              </Link>
+            )}
+            <LanguageSwitcher className="hidden sm:inline-flex" />
+            <button onClick={() => setSearchOpen(true)} className="btn-secondary" title={`${t("Search")} (Ctrl+K)`} aria-label={t("Search")}>
               <Search className="w-4 h-4" strokeWidth={2} />
               <span className="hidden xl:inline text-slate-400 font-medium">Ctrl K</span>
             </button>
             {!writing && can("createInvoice") && (
               <Link to="/invoices/create" className="btn-primary">
                 <Plus className="w-4 h-4" />
-                <span className="hidden sm:inline">New invoice</span>
+                <span className="hidden sm:inline">{t("New invoice")}</span>
               </Link>
             )}
           </div>

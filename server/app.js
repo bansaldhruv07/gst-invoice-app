@@ -71,6 +71,7 @@ app.use("/api/buyers", require("./routes/buyers"));
 app.use("/api/items", require("./routes/items"));
 app.use("/api/invoices", require("./routes/invoices"));
 app.use("/api/subscriptions", require("./routes/subscriptions"));
+app.use("/api/bank-accounts", require("./routes/bankAccounts"));
 app.use("/api/sellers", require("./routes/sellers"));
 app.use("/api/purchases", require("./routes/purchases"));
 app.use("/api/insights", require("./routes/insights"));

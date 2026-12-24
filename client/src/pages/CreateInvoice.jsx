@@ -10,6 +10,7 @@ import Sheet from "../components/mobile/Sheet";
 import PageBar from "../components/mobile/PageBar";
 import { Section, AddRow, RoundButton, Cells, Cell } from "../components/mobile/Rows";
 import LineForm from "../components/forms/LineForm";
+import SavedAccounts from "../components/forms/SavedAccounts";
 import BuyerPicker from "../components/pickers/BuyerPicker";
 import ProductPicker from "../components/pickers/ProductPicker";
 import { Spinner } from "../components/ui";
@@ -44,10 +45,10 @@ const TRANSPORT_FIELDS = [
   ["transporterName", "Transporter Name", "text", "Enter Transporter Name"],
   ["transporterId", "Transporter ID", "text", "Enter Transporter ID"],
   ["ewayBillNumber", "E-Way Bill No.", "text", "12 digits"],
+  ["dateOfSupply", "Date of Supply", "date"],
 ];
 const OTHER_FIELDS = [
   ["challanNumber", "Challan Number", "text", "Printed on the bill"],
-  ["dateOfSupply", "Date of Supply", "date"],
   ["placeOfSupply", "Place Of Supply", "text", "Place Of Supply"],
   ["dueDate", "Due Date (optional)", "date"],
   ["optionalField1", "Optional Field 1", "text"],
@@ -195,7 +196,7 @@ function InvoiceForm({ editId }) {
         setBank({
           bankName: (custom ? override.bankName : S.bankName) || "",
           bankAccount: (custom ? override.bankAccount : S.bankAccount) || "",
-          bankHolderName: (custom ? override.bankHolderName : S.name) || "",
+          bankHolderName: (custom ? override.bankHolderName : S.bankHolder || S.name) || "",
           bankIfsc: (custom ? override.bankIfsc : S.bankIfsc) || "",
           bankBranch: (custom ? override.bankBranch : S.bankBranch) || "",
         });
@@ -240,6 +241,7 @@ function InvoiceForm({ editId }) {
             });
           }
         }
+        if (!doc) setShowBank(Boolean(S.bankAccount));
         setReady(true);
       } catch (err) {
         if (!current) return;
@@ -299,7 +301,7 @@ function InvoiceForm({ editId }) {
 
   // ── Lines ──────────────────────────────────────────────────────────────────
   const blank = {
-    item: null, name: "", description: "", hsn: "", unit: "pcs", quantity: 1, rate: "", gstPercent: 18,
+    item: null, name: "", description: "", hsn: "", unit: "pcs", quantity: "", rate: "", gstPercent: 18,
     taxMode, discountType: "percent", discountValue: "", cessType: "percent", cessValue: "",
   };
 
@@ -315,7 +317,8 @@ function InvoiceForm({ editId }) {
         description: product.description || "",
         hsn: product.hsn || "",
         unit: product.unit || "pcs",
-        quantity: product.defaultQuantity || 1,
+        // 1 was the old automatic value, so only a larger saved quantity is filled in
+        quantity: product.defaultQuantity > 1 ? product.defaultQuantity : "",
         rate: product.price ?? "",
         gstPercent: product.gstPercent ?? 18,
         taxMode: product._id ? product.taxMode || "exclusive" : taxMode,
@@ -778,16 +781,19 @@ function InvoiceForm({ editId }) {
             setPanel(null);
           }}>
           {(_form, set) => (
-            <button type="button" className="block w-full px-4 py-2.5 text-left text-sm font-semibold text-brand-700 bg-brand-50 border-b border-slate-200"
-              onClick={() => {
-                set("bankName", profile.bankName || "");
-                set("bankAccount", profile.bankAccount || "");
-                set("bankHolderName", profile.name || "");
-                set("bankIfsc", profile.bankIfsc || "");
-                set("bankBranch", profile.bankBranch || "");
-              }}>
-              Use Default Bank
-            </button>
+            <SavedAccounts
+              onUse={(a) => {
+                set("bankName", a.bankName || "");
+                set("bankAccount", a.accountNumber || "");
+                set("bankHolderName", a.holderName || "");
+                set("bankIfsc", a.ifsc || "");
+                set("bankBranch", a.branch || "");
+              }}
+              onNone={() => {
+                setShowBank(false);
+                setPanel(null);
+              }}
+            />
           )}
         </FieldsSheet>
       )}

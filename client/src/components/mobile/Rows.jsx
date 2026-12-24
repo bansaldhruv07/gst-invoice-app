@@ -18,7 +18,8 @@ export function AddRow({ icon: Icon = Plus, label, onClick, children }) {
   return (
     <div className="flex items-center gap-3 px-4">
       <button type="button" onClick={onClick} className="flex flex-1 items-center gap-3 py-4 text-left text-[15px] font-semibold text-brand-700 transition hover:translate-x-0.5">
-        <Icon className="w-5 h-5" /> {label}
+        <span className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-full bg-brand-600 text-white shadow-sm"><Icon className="w-4 h-4" /></span>
+        {label}
       </button>
       {children}
     </div>

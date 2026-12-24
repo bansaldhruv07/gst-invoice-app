@@ -58,7 +58,7 @@ const itemSchema = new mongoose.Schema(
     // Whether the selling price already includes GST
     taxMode: { type: String, enum: ["exclusive", "inclusive"], default: "exclusive" },
     // Filled into a new bill line
-    defaultQuantity: { type: Number, default: 1, min: 0 },
+    defaultQuantity: { type: Number, default: 0, min: 0 },
     discountType: { type: String, enum: ["percent", "amount"], default: "percent" },
     discountValue: { type: Number, default: 0, min: 0 },
     cessType: { type: String, enum: ["percent", "amount"], default: "percent" },

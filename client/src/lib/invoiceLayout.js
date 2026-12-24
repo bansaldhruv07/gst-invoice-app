@@ -528,7 +528,7 @@ export function resolveParties(invoice, supplier = {}) {
     : custom
     ? { holder: o.bankHolderName, account: o.bankAccount, ifsc: o.bankIfsc, name: o.bankName, branch: o.bankBranch }
     : {
-        holder: seller.name,
+        holder: supplier.bankHolder || seller.name,
         account: supplier.bankAccount,
         ifsc: supplier.bankIfsc,
         name: supplier.bankName,

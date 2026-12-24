@@ -17,10 +17,13 @@ import {
   BarChart3,
   UserCog,
   CalendarCheck,
+  FileSearch,
   Plus,
 } from "lucide-react";
 import { Logo, Spark, Wordmark } from "./Logo";
 import { ASSISTANT_NAME } from "../lib/assistant";
+import { useT } from "../i18n/context";
+import { LanguageSwitcher } from "../i18n";
 import { SHOW_ASSISTANT } from "../lib/flags";
 
 const NAV = [
@@ -46,6 +49,7 @@ const NAV = [
     items: [
       { label: "Products", icon: Package, to: "/items" },
       { label: "Stock", icon: Boxes, to: "/stock", need: "stock" },
+      { label: "HSN / SAC finder", icon: FileSearch, to: "/hsn-finder" },
     ],
   },
   {
@@ -64,6 +68,7 @@ export default function Sidebar({ open, onNavigate }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const can = useCan();
+  const t = useT();
   const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.need || can(i.need)) })).filter(
     (g) => g.items.length,
   );
@@ -97,7 +102,7 @@ export default function Sidebar({ open, onNavigate }) {
           {SHOW_ASSISTANT ? (
             <><Spark className="w-4 h-4 transition-transform duration-500 group-hover:rotate-90" /> Ask {ASSISTANT_NAME}</>
           ) : (
-            <><Plus className="w-4 h-4 transition-transform duration-500 group-hover:rotate-90" /> New invoice</>
+            <><Plus className="w-4 h-4 transition-transform duration-500 group-hover:rotate-90" /> {t("New invoice")}</>
           )}
         </NavLink>
       </div>
@@ -107,7 +112,7 @@ export default function Sidebar({ open, onNavigate }) {
         {groups.map((group, i) => (
           <div key={group.heading || i} className="mb-3">
             {group.heading && (
-              <p className="px-3 mb-1 text-xs font-semibold text-slate-400">{group.heading}</p>
+              <p className="px-3 mb-1 text-xs font-semibold text-slate-400">{t(group.heading)}</p>
             )}
             {group.items.map(({ label, icon: Icon, to }) => (
               <NavLink
@@ -123,12 +128,14 @@ export default function Sidebar({ open, onNavigate }) {
                 }
               >
                 <Icon className="w-[18px] h-[18px] flex-shrink-0 transition-transform group-hover:scale-110" strokeWidth={1.8} />
-                {label}
+                {t(label)}
               </NavLink>
             ))}
           </div>
         ))}
       </nav>
+
+      <div className="px-3 pb-2 lg:hidden"><LanguageSwitcher className="w-full [&>select]:w-full" /></div>
 
       <div className="flex items-center gap-3 border-t border-slate-150 px-4 py-3">
         <span className="w-9 h-9 flex-shrink-0 grid place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
@@ -137,13 +144,13 @@ export default function Sidebar({ open, onNavigate }) {
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold text-slate-800 truncate">{user?.name}</p>
           <p className="text-xs text-slate-400 truncate">
-            {user?.role === "staff" ? "Billing staff" : user?.role === "accountant" ? "Accountant" : user?.email}
+            {user?.role === "staff" ? t("Billing staff") : user?.role === "accountant" ? t("Accountant") : user?.email}
           </p>
         </div>
         <button
           onClick={handleLogout}
-          title="Sign out"
-          aria-label="Sign out"
+          title={t("Sign out")}
+          aria-label={t("Sign out")}
           className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
         >
           <LogOut className="w-4 h-4" />
