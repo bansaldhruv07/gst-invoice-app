@@ -47,7 +47,7 @@ const TRANSPORT_FIELDS = [
   ["lrDate", "LR Date", "date"],
   ["transporterName", "Transporter Name", "text", "Enter Transporter Name"],
   ["transporterId", "Transporter ID", "text", "Enter Transporter ID"],
-  ["ewayBillNumber", "E-Way Bill No.", "text", "12 digits"],
+  ["ewayBillNumber", "E-Way Bill No.", "text", "12 or 14 digits"],
   ["dateOfSupply", "Date of Supply", "date"],
 ];
 // [key, label, input type] of the Other Details that are listed under the heading

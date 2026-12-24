@@ -97,9 +97,9 @@ export const RULES = {
     attrs: { autoCapitalize: "none", spellCheck: false },
   },
   ewayBill: {
-    clean: only(/[^\d ]/g, 14),
-    valid: (v) => /^\d{12}$/.test(compact(v)),
-    message: "An e-way bill number has 12 digits",
+    clean: only(/[^\d ]/g, 18),
+    valid: (v) => /^(\d{12}|\d{14})$/.test(compact(v)),
+    message: "An e-way bill number has 12 or 14 digits",
     attrs: { inputMode: "numeric" },
   },
 };

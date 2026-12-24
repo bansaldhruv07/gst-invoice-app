@@ -10,7 +10,8 @@ import BillDesignPicker from "../components/BillDesignPicker";
 import { Section, Cells, Cell } from "../components/mobile/Rows";
 import { blankForm, sampleForm, emptyLine, missingFrom, buildGuestBill, makeGuestPdf, MAX_LINES } from "../lib/guestBill";
 import { STATE_OPTIONS, GST_STATES } from "../lib/states";
-import { UNIT_LABELS, GST_RATES } from "../lib/units";
+import { UNIT_LABELS } from "../lib/units";
+import RateOptions from "../components/forms/RateOptions";
 import { readImage } from "../lib/image";
 import { canSharePdf, sharePdf } from "../lib/invoicePdf";
 import { todayISO } from "../lib/period";
@@ -281,7 +282,7 @@ export default function TryInvoice() {
                       <Cell label="Rate (₹)"><input type="number" inputMode="decimal" min="0" step="any" {...bind("rate")} /></Cell>
                       <Cell label="GST %">
                         <select disabled={form.billOfSupply} {...bind("gstPercent")}>
-                          {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
+                          <RateOptions />
                         </select>
                       </Cell>
                       <Cell label="HSN/SAC (optional)" wide={form.lines.length === 1}><FieldInput kind="hsn" className="cell-input" value={line.hsn} onChange={(v) => setLine(i, { hsn: v })} /></Cell>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import Sheet from "../mobile/Sheet";
 import { Cells, Cell } from "../mobile/Rows";
 import FieldInput from "../FieldInput";
+import RateOptions from "./RateOptions";
 import { money } from "../../lib/format";
 import { CHARGES, TCS_MODES, calculateCharge } from "../../lib/gst";
 
@@ -13,7 +14,7 @@ const REFERENCES = [
   ["poDate", "PO Date", "date"],
   ["challanNumber", "Challan Number", "text", "Printed on the bill"],
   ["dueDate", "Due Date", "date"],
-  ["ewayBillNumber", "E-Way Bill Number", "text", "12 digits"],
+  ["ewayBillNumber", "E-Way Bill Number", "text", "12 or 14 digits"],
   ["salesPerson", "Sales Person", "text", "Who made this sale"],
   ["placeOfSupply", "Place Of Supply", "text", "Place Of Supply"],
 ];
@@ -23,7 +24,6 @@ const OPTIONAL = [
   ["notes", "Note"],
 ];
 const PREFERENCES = [["exclusive", "Tax Exclusive"], ["inclusive", "Tax Inclusive"], ["none", "No GST"]];
-const RATES = [0, 0.25, 3, 5, 12, 18, 28];
 
 const Band = ({ children }) => (
   <h3 className="px-4 py-2.5 bg-slate-100 border-y border-slate-200 text-sm font-bold text-slate-700">{children}</h3>
@@ -113,7 +113,7 @@ export default function OtherDetailsSheet({ values, other, taxType, billOfSupply
                   <span className="block text-xs text-slate-500">GST</span>
                   <select className="input" disabled={noGst} value={noGst ? 0 : entry.gstPercent ?? 18}
                     onChange={(e) => setCharge(key, { gstPercent: Number(e.target.value) })}>
-                    {RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
+                    <RateOptions />
                   </select>
                 </label>
                 <div className="min-w-0">

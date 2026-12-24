@@ -4,7 +4,7 @@ const Plan         = require("../models/Plan");
 const Invoice      = require("../models/Invoice");
 const Buyer        = require("../models/Buyer");
 const Item         = require("../models/Item");
-const { deletedThisMonth, deletedTotal } = require("../services/usage");
+const { deletedThisMonth, deletedTotal, thisMonth, takeInvoiceSlot, giveBackInvoiceSlot } = require("../services/usage");
 const { sendError } = require("../services/common");
 const { plans } = require("../services/caches");
 const { compedPlan } = require("../services/comped");
@@ -71,7 +71,11 @@ const canCreateInvoice = async (req, res, next) => {
       ...(!total && { createdAt: { $gte: startOfMonth } }),
     });
 
-    if (count + (total ? deletedTotal(req.user) : deletedThisMonth(req.user)) >= limit) {
+    const made = count + (total ? deletedTotal(req.user) : deletedThisMonth(req.user));
+    const scope = total ? "total" : thisMonth();
+    // The last slot is taken in one step, so quick repeated requests cannot all pass
+    const slot = made < limit && (await takeInvoiceSlot(req.user._id, scope, limit, made));
+    if (!slot) {
       return res.status(403).json({
         success:     false,
         limitReached: true,
@@ -83,6 +87,11 @@ const canCreateInvoice = async (req, res, next) => {
         upgrade:     true,
       });
     }
+
+    // A request that fails gives its slot back
+    res.on("finish", () => {
+      if (res.statusCode >= 400) giveBackInvoiceSlot(req.user._id, scope).catch((err) => console.error("Usage:", err.message));
+    });
 
     // Attach plan info to request for use in route
     req.plan = plan;

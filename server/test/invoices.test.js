@@ -121,6 +121,7 @@ test("e-invoice and e-way bill numbers are checked and saved", async () => {
   await app.call("POST", `/invoices/${invoice._id}/payment`, { token: s.token, body: { amount: invoice.grandTotal } });
   const save = (body, token = s.token) => app.call("PUT", `/invoices/${invoice._id}/compliance`, { token, body });
   assert.equal((await save({ ewayBillNumber: "123" })).status, 400);
+  assert.equal((await save({ ewayBillNumber: "1234567890123" })).status, 400, "13 digits");
   assert.equal((await save({ irn: "not valid!" })).status, 400);
   const ok = await save({ ewayBillNumber: "1234 5678 9012", ewayBillDate: "2026-11-28" }, staff);
   assert.equal(ok.data.invoice.ewayBillNumber, "123456789012");

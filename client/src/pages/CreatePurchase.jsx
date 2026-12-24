@@ -1,5 +1,6 @@
 import FieldInput from "../components/FieldInput";
-import { UNITS, GST_RATES } from "../lib/units";
+import { UNITS } from "../lib/units";
+import RateOptions from "../components/forms/RateOptions";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
@@ -230,9 +231,7 @@ function QuickAddItemModal({ onClose, onSave }) {
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1.5">GST Rate (%)</label>
               <select value={gstPercent} onChange={(e) => setGstPercent(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
-                {GST_RATES.map((r) => (
-                  <option key={r} value={r}>{r}%</option>
-                ))}
+                <RateOptions />
               </select>
             </div>
           </div>
@@ -873,7 +872,7 @@ export default function CreatePurchase() {
                         onChange={(e) => updateItem(idx,"gstPercent",Number(e.target.value))}
                         className="w-full pl-1 pr-4 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white font-medium"
                       >
-                        {GST_RATES.map(r => <option key={r} value={r}>{r}%</option>)}
+                        <RateOptions />
                       </select>
                     </td>
 
