@@ -53,7 +53,7 @@ export default function LineForm({ line, isNew, billOfSupply, lastPrice, onSave,
         </button>
       )}
       <PriceFields form={form} set={set} priceKey="rate" priceLabel="Rate (₹)" quantityKey="quantity"
-        billOfSupply={billOfSupply} />
+        billOfSupply={billOfSupply} focusQuantity />
     </Sheet>
   );
 }

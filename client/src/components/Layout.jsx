@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { Outlet, useLocation, Link } from "react-router-dom";
-import { Menu, Plus, Search } from "lucide-react";
+import { Crown, Menu, Plus, Search } from "lucide-react";
 import CommandPalette from "./CommandPalette";
 import Sidebar from "./Sidebar";
 import Assistant from "./Assistant";
@@ -111,8 +111,12 @@ function Shell() {
                 to="/settings"
                 className="hidden md:flex items-center gap-2.5 mr-2 pr-4 border-r border-slate-200 transition hover:opacity-70"
               >
-                {business.logoUrl && (
-                  <img src={business.logoUrl} alt="" className="w-9 h-9 object-contain" />
+                {business.logoUrl ? (
+                  <img src={business.logoUrl} alt="" className="w-9 h-9 rounded-full border border-slate-200 object-cover" />
+                ) : (
+                  <span aria-hidden="true" className="grid w-9 h-9 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
+                    {(business.name || "?").trim().charAt(0).toUpperCase()}
+                  </span>
                 )}
                 <span className="text-right leading-tight">
                   <span className="block text-sm font-bold max-w-[16rem] truncate">
@@ -122,6 +126,12 @@ function Shell() {
                     {[business.gstin, planName && `${planName} plan`].filter(Boolean).join(" · ")}
                   </span>
                 </span>
+              </Link>
+            )}
+            {can("plans") && subscription && !subscription.loading && subscription.plan?.name !== "growth" && (
+              <Link to="/pricing" className="btn-amber" title="See the plans and upgrade">
+                <Crown className="w-4 h-4" />
+                <span>{subscription.plan?.name === "starter" ? "Get Pro" : "Buy Pro"}</span>
               </Link>
             )}
             <button onClick={() => setSearchOpen(true)} className="btn-secondary" title="Search (Ctrl+K)" aria-label="Search">

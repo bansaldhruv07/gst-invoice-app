@@ -24,6 +24,16 @@ const TREATMENTS = [
   ["sez", "SEZ unit or developer"],
 ];
 
+// What each choice means, shown under the list
+const TREATMENT_HELP = {
+  registered: "Has a GSTIN and files regular GST returns. You charge GST, and they can claim it back as input tax credit.",
+  composition: "Has a GSTIN but pays a small flat tax under the Composition scheme. They cannot claim input credit, and you charge them normal GST on your sale.",
+  unregistered: "A business with no GSTIN, such as a small shop or a trader below the GST limit. You charge GST as usual; it goes in the B2C sales return.",
+  consumer: "An ordinary person buying for their own use, not for business. You charge GST and they cannot claim it.",
+  overseas: "A buyer outside India (an export). Usually zero-rated: shipped under a letter of undertaking or with IGST paid, then refunded.",
+  sez: "A unit or developer inside a Special Economic Zone. Supplies to them are treated as inter-state and are usually zero-rated.",
+};
+
 export default function ContactForm({ kind, contact = {}, onClose, onSaved, onLimit }) {
   const can = useCan();
   const isBuyer = kind === "buyers";
@@ -88,7 +98,7 @@ export default function ContactForm({ kind, contact = {}, onClose, onSaved, onLi
         <Field label="GSTIN" wide note="Leave blank if unregistered.">
           <FieldInput autoFocus kind="gstin" value={form.gstin} onChange={setGstin} className="input font-mono" />
         </Field>
-        <Field label="Name" wide><input required {...bind("name")} /></Field>
+        <Field label={isBuyer ? "Company name *" : "Name *"} wide><input required placeholder={isBuyer ? "Name of the company or shop" : ""} {...bind("name")} /></Field>
         <Field label="Email" wide><FieldInput kind="email" value={form.email} onChange={put("email")} /></Field>
         <Field label="Mobile" wide note="Used for WhatsApp reminders."><FieldInput kind="contactMobile" value={form.mobile} onChange={put("mobile")} /></Field>
         <Field label="Address" wide><input {...bind("address")} /></Field>
@@ -106,6 +116,20 @@ export default function ContactForm({ kind, contact = {}, onClose, onSaved, onLi
             <select {...bind("gstTreatment")}>
               {TREATMENTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
+            <span className="mt-1.5 block rounded-md bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
+              {TREATMENT_HELP[form.gstTreatment] || "Pick the one that fits this buyer. It decides how the sale is reported in your GST returns."}
+            </span>
+            <details className="mt-1.5 text-xs text-slate-600">
+              <summary className="cursor-pointer font-semibold text-brand-700">What does each type mean?</summary>
+              <dl className="mt-1.5 space-y-1.5">
+                {TREATMENTS.filter(([value]) => value).map(([value, label]) => (
+                  <div key={value}>
+                    <dt className="font-semibold text-slate-800">{label}</dt>
+                    <dd>{TREATMENT_HELP[value]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
           </Field>
         )}
       </div>

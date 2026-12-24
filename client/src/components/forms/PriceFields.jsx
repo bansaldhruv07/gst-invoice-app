@@ -31,7 +31,7 @@ function ValueWithKind({ label, form, set, valueKey, kindKey, disabled }) {
   );
 }
 
-export default function PriceFields({ form, set, priceKey, priceLabel, quantityKey, billOfSupply, priceExtra, requireQuantity }) {
+export default function PriceFields({ form, set, priceKey, priceLabel, quantityKey, billOfSupply, priceExtra, requireQuantity, focusQuantity }) {
   const line = calculateLine(
     { ...form, rate: form[priceKey], quantity: form[quantityKey] },
     "cgst_sgst",
@@ -47,7 +47,10 @@ export default function PriceFields({ form, set, priceKey, priceLabel, quantityK
     <>
       <Cells>
         <Cell label="Quantity">
-          {input(quantityKey, { type: "number", min: "0", step: "0.001", inputMode: "decimal", required: requireQuantity })}
+          {input(quantityKey, {
+            type: "number", min: "0", step: "0.001", inputMode: "decimal", required: requireQuantity,
+            ...(focusQuantity ? { autoFocus: true, placeholder: "0", onFocus: (e) => e.target.select() } : {}),
+          })}
         </Cell>
         <Cell label="HSN / SAC code"><FieldInput kind="hsn" className="cell-input" value={form.hsn ?? ""} onChange={(v) => set("hsn", v)} /></Cell>
         <Cell label={priceLabel} note={priceExtra}>

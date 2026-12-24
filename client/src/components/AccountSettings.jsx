@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { Download, Upload, FileSpreadsheet } from "lucide-react";
 import api from "../api/axios";
 import FieldInput from "./FieldInput";
+import PasswordStrength from "./PasswordStrength";
 import { downloadCsv, parseCsv } from "../lib/csv";
 import { todayISO } from "../lib/period";
 import { useAuth, useCan } from "../context/AuthContext";
@@ -143,6 +144,7 @@ function Password() {
           <span className="label">{label}</span>
           <input type="password" required minLength={key === "currentPassword" ? undefined : 8} autoComplete={autoComplete}
             value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} className="input" />
+          {key === "newPassword" && <PasswordStrength password={form.newPassword} />}
         </label>
       ))}
       <div className="sm:col-span-3">

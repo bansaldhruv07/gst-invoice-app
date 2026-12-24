@@ -33,3 +33,16 @@ test("a UPI link carries the payee, amount and bill number", () => {
     "upi://pay?pa=shop@okbank&pn=Verma%20%26%20Sons&am=1180.50&cu=INR&tn=INV%2F1",
   );
 });
+
+test("password strength follows what is typed", async () => {
+  const { passwordStrength } = await import("../src/lib/password.js");
+  assert.equal(passwordStrength("").empty, true);
+  assert.equal(passwordStrength("abc").label, "Too short");
+  assert.equal(passwordStrength("password123").label, "Weak");
+  assert.equal(passwordStrength("aaaaaaaaaa").label, "Weak");
+  assert.equal(passwordStrength("shopkeeper").label, "Weak");
+  assert.equal(passwordStrength("shopkeeper1").label, "Okay");
+  assert.equal(passwordStrength("Shop2026kart").label, "Good");
+  assert.equal(passwordStrength("Shop@2026-Kart!").label, "Strong");
+  assert.match(passwordStrength("shopkeeper").tip, /number/i);
+});

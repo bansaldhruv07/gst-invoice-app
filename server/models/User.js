@@ -55,13 +55,29 @@ const userSchema = new mongoose.Schema(
     supplierCity: { type: String, default: "" },
     supplierState: { type: String, default: "" },
     supplierPincode: { type: String, trim: true, default: "", validate: formatOf("pincode", "supplierPincode") },
-    supplierPhone: { type: String, trim: true, default: "", validate: formatOf("phone", "supplierPhone") },
+    supplierPhone: { type: String, trim: true, default: "", validate: formatOf("mobile", "supplierPhone") },
     supplierPan: { type: String, trim: true, uppercase: true, default: "", validate: formatOf("pan", "supplierPan") },
     supplierEmail: { type: String, trim: true, default: "", validate: formatOf("email", "supplierEmail") },
     supplierBankName: { type: String, default: "" },
     supplierBankAccount: { type: String, trim: true, default: "", validate: formatOf("bankAccount", "supplierBankAccount") },
     supplierBankIfsc: { type: String, trim: true, uppercase: true, default: "", validate: formatOf("ifsc", "supplierBankIfsc") },
     supplierBankBranch: { type: String, default: "" },
+    supplierBankHolder: { type: String, default: "" },
+    // Saved bank accounts. The primary one is copied into the supplierBank* fields
+    // above, which is what bills print when no other account is chosen.
+    bankAccounts: {
+      type: [
+        {
+          holderName: { type: String, trim: true, default: "" },
+          bankName: { type: String, trim: true, default: "" },
+          accountNumber: { type: String, trim: true, default: "" },
+          ifsc: { type: String, trim: true, uppercase: true, default: "" },
+          branch: { type: String, trim: true, default: "" },
+          primary: { type: Boolean, default: false },
+        },
+      ],
+      default: [],
+    },
     supplierStateCode: { type: String, trim: true, default: "07", validate: formatOf("stateCode", "supplierStateCode") },
     supplierSignatureUrl: { type: String, default: "" },
 

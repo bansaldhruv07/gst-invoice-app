@@ -11,6 +11,7 @@ import { useAssistant } from "../context/AssistantContext";
 import { money, rupees, shortDate, whatsappReminder } from "../lib/format";
 import { EmptyState } from "../components/ui";
 import TrendChart from "../components/TrendChart";
+import QuickNav from "../components/QuickNav";
 import { Spark } from "../components/Logo";
 import { useCountUp } from "../hooks/motion";
 import { ASSISTANT_NAME } from "../lib/assistant";
@@ -228,6 +229,8 @@ export default function Overview() {
   return (
     <div className="max-w-6xl mx-auto space-y-5">
       {SHOW_ASSISTANT ? <AskBar /> : <Welcome />}
+
+      <QuickNav />
 
       <section className={`grid grid-cols-1 sm:grid-cols-2 gap-4 stagger ${restricted ? "" : "lg:grid-cols-4"}`}>
         <Figure

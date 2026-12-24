@@ -11,6 +11,7 @@ const SHARED = [
   rule("GET", "auth/(me|supplier-info)"),
   rule("PUT", "auth/(password|mobile)"),
   rule("GET", "subscriptions/me"),
+  rule("GET", "bank-accounts"),
   rule("GET", "insights"),
   rule("GET", "data/search"),
   rule("GET", "assistant/status"),

@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../api/axios";
 import AuthShell from "../components/AuthShell";
+import PasswordStrength from "../components/PasswordStrength";
 import { useAuth } from "../context/AuthContext";
 
 export default function ResetPassword() {
@@ -52,7 +53,7 @@ export default function ResetPassword() {
                 value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} className="input h-10" />
             </div>
           ))}
-          <p className="text-xs text-slate-500">At least 8 characters.</p>
+          <PasswordStrength password={form.password} />
           <button type="submit" disabled={busy} className="btn-primary w-full h-10">
             {busy ? "Saving…" : "Save new password"}
           </button>

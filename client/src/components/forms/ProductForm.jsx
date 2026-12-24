@@ -9,7 +9,7 @@ import { todayISO } from "../../lib/period";
 import { money } from "../../lib/format";
 
 const EMPTY = {
-  name: "", description: "", defaultQuantity: 1, hsn: "", unit: "pcs", price: "", taxMode: "exclusive",
+  name: "", description: "", defaultQuantity: "", hsn: "", unit: "pcs", price: "", taxMode: "exclusive",
   discountType: "percent", discountValue: "", gstPercent: 18, cessType: "percent", cessValue: "",
   category: "", mrp: "", purchasePrice: "", purchaseTaxMode: "exclusive", wholesalePrice: "",
   minWholesaleQty: "", trackStock: false, openingStock: "", lowStockAt: "", stockSince: "",

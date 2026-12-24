@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { Eye, EyeOff } from "lucide-react";
 import AuthShell from "../components/AuthShell";
 import FieldInput from "../components/FieldInput";
+import PasswordStrength from "../components/PasswordStrength";
 import { startPage } from "../lib/startPage";
 
 const FIELDS = [
@@ -97,7 +98,7 @@ export default function Register() {
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          <p className="mt-1 text-xs text-slate-500">At least 8 characters.</p>
+          <PasswordStrength password={form.password} />
         </div>
         <div>
           <label htmlFor="confirmPassword" className="label">Confirm password</label>

@@ -1,6 +1,6 @@
 // Invoice numbering.
 // With a prefix:    SBP2026-27/774   (restarts each Indian financial year)
-// Without a prefix: INV-2026-0001
+// Without a prefix the series is INV-2026-27/1 (the prefix is then "INV-")
 const Invoice = require("../models/Invoice");
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -23,14 +23,10 @@ async function highestSequence(userId, head) {
   return docs.reduce((max, d) => Math.max(max, Number(d.invoiceNumber.slice(head.length))), 0);
 }
 
-async function nextInvoiceNumber(user, invoiceDate = new Date()) {
-  const prefix = user.invoicePrefix || "";
+const DEFAULT_PREFIX = "INV-";
 
-  if (!prefix) {
-    const head = `INV-${new Date(invoiceDate).getUTCFullYear()}-`;
-    const last = await highestSequence(user._id, head);
-    return `${head}${String(last + 1).padStart(4, "0")}`;
-  }
+async function nextInvoiceNumber(user, invoiceDate = new Date()) {
+  const prefix = user.invoicePrefix || DEFAULT_PREFIX;
 
   const head = `${prefix}${financialYear(invoiceDate)}/`;
   const last = await highestSequence(user._id, head);
@@ -57,4 +53,4 @@ async function nextInSeries(Model, userId, field, head) {
   return `${head}${last + 1}`;
 }
 
-module.exports = { nextInvoiceNumber, nextInSeries, financialYear, escapeRegex };
+module.exports = { DEFAULT_PREFIX, nextInvoiceNumber, nextInSeries, financialYear, escapeRegex };

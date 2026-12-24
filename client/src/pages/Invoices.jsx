@@ -282,7 +282,7 @@ export default function Invoices() {
                 <div className="mt-3 flex items-center justify-between border-t border-slate-150 py-1">
                   {payable(inv) ? (
                     <button type="button" onClick={() => setPaying(inv)} className="flex items-center gap-2 py-2 text-sm font-bold text-brand-700">
-                      <IndianRupee className="w-4 h-4" /> Record Payment
+                      <IndianRupee className="w-4 h-4" /> Record payment
                     </button>
                   ) : (
                     <span className="py-2 text-sm text-slate-400">{inv.status === "cancelled" ? "Cancelled" : inv.balanceAmount > 0 ? `${money(inv.balanceAmount)} due` : "Settled"}</span>
@@ -337,8 +337,8 @@ export default function Invoices() {
                       <td className="td" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-1">
                           {payable(inv) && (
-                            <button onClick={() => setPaying(inv)} title="Record Payment" aria-label={`Record payment for ${inv.invoiceNumber}`} className="btn-secondary btn-sm">
-                              <IndianRupee className="w-3.5 h-3.5" />
+                            <button onClick={() => setPaying(inv)} title="Record payment" aria-label={`Record payment for ${inv.invoiceNumber}`} className="btn-secondary btn-sm whitespace-nowrap">
+                              <IndianRupee className="w-3.5 h-3.5" /> Record payment
                             </button>
                           )}
                           <button onClick={() => download(inv._id)} disabled={downloading === inv._id} title="Download PDF"
